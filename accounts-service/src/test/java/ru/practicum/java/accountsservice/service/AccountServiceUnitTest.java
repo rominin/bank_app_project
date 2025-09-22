@@ -7,7 +7,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.server.ResponseStatusException;
-import ru.practicum.java.accountsservice.client.NotificationClient;
 import ru.practicum.java.accountsservice.dto.NotificationRequestDto;
 import ru.practicum.java.accountsservice.dto.UpdateBalanceRequest;
 import ru.practicum.java.accountsservice.entity.Currency;
@@ -30,7 +29,7 @@ public class AccountServiceUnitTest {
     @MockitoBean
     private UserAccountRepository userAccountRepository;
     @MockitoBean
-    private NotificationClient notificationClient;
+    private NotificationProducer notificationProducer;
     @MockitoBean
     private ProfileService profileService;
     @MockitoBean
@@ -56,7 +55,7 @@ public class AccountServiceUnitTest {
         accountService.addAccount(1L, Currency.USD);
 
         verify(userAccountRepository).save(any(UserAccount.class));
-        verify(notificationClient).notify(any(NotificationRequestDto.class));
+        verify(notificationProducer).send(any(NotificationRequestDto.class));
     }
 
     @Test
@@ -82,7 +81,7 @@ public class AccountServiceUnitTest {
         accountService.deleteAccountByCurrency(1L, Currency.RUB);
 
         verify(userAccountRepository).delete(account);
-        verify(notificationClient).notify(any(NotificationRequestDto.class));
+        verify(notificationProducer).send(any(NotificationRequestDto.class));
     }
 
     @Test

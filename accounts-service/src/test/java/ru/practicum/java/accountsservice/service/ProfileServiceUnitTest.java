@@ -8,7 +8,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.server.ResponseStatusException;
-import ru.practicum.java.accountsservice.client.NotificationClient;
 import ru.practicum.java.accountsservice.dto.UserRegistrationDto;
 import ru.practicum.java.accountsservice.entity.User;
 import ru.practicum.java.accountsservice.repository.UserAccountRepository;
@@ -33,7 +32,7 @@ public class ProfileServiceUnitTest {
     @MockitoBean
     private PasswordEncoder passwordEncoder;
     @MockitoBean
-    private NotificationClient notificationClient;
+    private NotificationProducer notificationProducer;
 
     @Autowired
     private ProfileService profileService;
@@ -74,7 +73,7 @@ public class ProfileServiceUnitTest {
         assertNotNull(user.getUpdatedAt());
 
         verify(userRepository).save(user);
-        verify(notificationClient).notify(argThat(n ->
+        verify(notificationProducer).send(argThat(n ->
                 n.getUserName().equals("john") &&
                         n.getMessage().contains("Профиль обновлён")
         ));
@@ -93,7 +92,7 @@ public class ProfileServiceUnitTest {
         assertNotNull(user.getUpdatedAt());
 
         verify(userRepository).save(user);
-        verify(notificationClient).notify(argThat(n ->
+        verify(notificationProducer).send(argThat(n ->
                 n.getUserName().equals("alice") &&
                         n.getMessage().contains("Пароль изменён")
         ));
@@ -117,7 +116,7 @@ public class ProfileServiceUnitTest {
         profileService.deleteProfile(user);
 
         verify(userRepository).delete(user);
-        verify(notificationClient).notify(argThat(n ->
+        verify(notificationProducer).send(argThat(n ->
                 n.getUserName().equals("bob") &&
                         n.getMessage().contains("Счёт удалён")
         ));
