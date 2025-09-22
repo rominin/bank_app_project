@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class NotificationRequestDto {
+    private String userId;
     private String userName;
     private String message;
 }

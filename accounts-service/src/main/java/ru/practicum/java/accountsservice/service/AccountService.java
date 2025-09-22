@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import ru.practicum.java.accountsservice.client.NotificationClient;
 import ru.practicum.java.accountsservice.dto.NotificationRequestDto;
 import ru.practicum.java.accountsservice.dto.UpdateBalanceRequest;
 import ru.practicum.java.accountsservice.entity.Currency;
@@ -21,7 +20,7 @@ import java.util.NoSuchElementException;
 public class AccountService {
 
     private final UserAccountRepository userAccountRepository;
-    private final NotificationClient notificationClient;
+    private final NotificationProducer notificationProducer;
     private final ProfileService profileService;
     private final UserService userService;
 
@@ -45,7 +44,13 @@ public class AccountService {
                 .currency(currency)
                 .balance(BigDecimal.ZERO)
                 .build());
-        notificationClient.notify(NotificationRequestDto.builder().userName(user.getUsername()).message("Счёт добавлен.").build());
+        notificationProducer.send(
+                NotificationRequestDto.builder()
+                        .userId(String.valueOf(user.getId()))
+                        .userName(user.getUsername())
+                        .message("Счёт добавлен.")
+                        .build()
+        );
     }
 
     public void deleteAccountByCurrency(Long userId, Currency currency) {
@@ -56,7 +61,13 @@ public class AccountService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ("Account has non-zero balance"));
         }
         userAccountRepository.delete(account);
-        notificationClient.notify(NotificationRequestDto.builder().userName(user.getUsername()).message("Счёт удалён.").build());
+        notificationProducer.send(
+                NotificationRequestDto.builder()
+                        .userId(String.valueOf(user.getId()))
+                        .userName(user.getUsername())
+                        .message("Счёт удалён.")
+                        .build()
+        );
     }
 
     public void updateBalance(Long accountId, UpdateBalanceRequest dto) {

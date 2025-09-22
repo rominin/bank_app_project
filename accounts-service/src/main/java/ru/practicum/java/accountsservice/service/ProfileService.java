@@ -6,7 +6,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import ru.practicum.java.accountsservice.client.NotificationClient;
 import ru.practicum.java.accountsservice.dto.NotificationRequestDto;
 import ru.practicum.java.accountsservice.dto.UserRegistrationDto;
 import ru.practicum.java.accountsservice.entity.User;
@@ -23,7 +22,7 @@ public class ProfileService {
     private final UserRepository userRepository;
     private final UserAccountRepository userAccountRepository;
     private final PasswordEncoder passwordEncoder;
-    private final NotificationClient notificationClient;
+    private final NotificationProducer notificationProducer;
 
     public User getUserProfile(Long userId) {
         return userRepository.findById(userId)
@@ -37,7 +36,13 @@ public class ProfileService {
         user.setDateOfBirth(dto.getBirthDate());
         user.setUpdatedAt(Instant.now());
         userRepository.save(user);
-        notificationClient.notify(NotificationRequestDto.builder().userName(user.getUsername()).message("Профиль обновлён.").build());
+        notificationProducer.send(
+                NotificationRequestDto.builder()
+                        .userId(String.valueOf(user.getId()))
+                        .userName(user.getUsername())
+                        .message("Профиль обновлён.")
+                        .build()
+        );
     }
 
     public void changePassword(User user, String newPassword) {
@@ -47,7 +52,13 @@ public class ProfileService {
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setUpdatedAt(Instant.now());
         userRepository.save(user);
-        notificationClient.notify(NotificationRequestDto.builder().userName(user.getUsername()).message("Пароль изменён.").build());
+        notificationProducer.send(
+                NotificationRequestDto.builder()
+                        .userId(String.valueOf(user.getId()))
+                        .userName(user.getUsername())
+                        .message("Пароль изменён.")
+                        .build()
+        );
     }
 
     public void deleteProfile(User user) {
@@ -56,7 +67,13 @@ public class ProfileService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot delete user with non-zero balances");
         }
         userRepository.delete(user);
-        notificationClient.notify(NotificationRequestDto.builder().userName(user.getUsername()).message("Счёт удалён.").build());
+        notificationProducer.send(
+                NotificationRequestDto.builder()
+                        .userId(String.valueOf(user.getId()))
+                        .userName(user.getUsername())
+                        .message("Счёт удалён.")
+                        .build()
+        );
     }
 
 }
