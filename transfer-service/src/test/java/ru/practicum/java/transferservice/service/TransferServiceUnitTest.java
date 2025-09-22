@@ -7,7 +7,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ru.practicum.java.transferservice.client.AccountClient;
 import ru.practicum.java.transferservice.client.BlockerClient;
 import ru.practicum.java.transferservice.client.ExchangeClient;
-import ru.practicum.java.transferservice.client.NotificationClient;
 import ru.practicum.java.transferservice.dto.TransferRequestDto;
 import ru.practicum.java.transferservice.dto.UserAccountDto;
 import ru.practicum.java.transferservice.entity.Currency;
@@ -29,7 +28,7 @@ public class TransferServiceUnitTest {
     @MockitoBean
     private ExchangeClient exchangeClient;
     @MockitoBean
-    private NotificationClient notificationClient;
+    private NotificationProducer notificationProducer;
 
     @Autowired
     private TransferService transferService;
@@ -77,9 +76,9 @@ public class TransferServiceUnitTest {
                 dto.getAmount().compareTo(amount) == 0 && dto.getOperationType().equals("DEPOSIT")
         ));
 
-        verify(notificationClient).notify(argThat(dto ->
+        verify(notificationProducer).send(argThat(dto ->
                 dto.getUserName().equals("Alice") &&
-                        dto.getMessage().equals("WITHDRAW 100,00 USD") // <- с запятой!
+                        dto.getMessage().equals("WITHDRAW 100,00 USD")
         ));
     }
 
@@ -121,7 +120,7 @@ public class TransferServiceUnitTest {
         assertThat(ex.getMessage()).contains("Operation blocked");
 
         verify(accountClient, never()).updateBalance(anyLong(), any());
-        verify(notificationClient, never()).notify(any());
+        verify(notificationProducer, never()).send(any());
     }
 
     @Test
