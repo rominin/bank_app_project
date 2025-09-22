@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ru.practicum.java.cashservice.client.AccountClient;
 import ru.practicum.java.cashservice.client.BlockerClient;
-import ru.practicum.java.cashservice.client.NotificationClient;
 import ru.practicum.java.cashservice.dto.NotificationRequestDto;
 import ru.practicum.java.cashservice.dto.OperationRequestDto;
 import ru.practicum.java.cashservice.dto.UpdateBalanceRequestDto;
@@ -29,7 +28,7 @@ public class CashServiceUnitTest {
     @MockitoBean
     private BlockerClient blockerClient;
     @MockitoBean
-    private NotificationClient notificationClient;
+    private NotificationProducer notificationProducer;
 
     @Autowired
     private CashService cashService;
@@ -56,7 +55,7 @@ public class CashServiceUnitTest {
         cashService.process(request);
 
         verify(accountClient).updateBalance(eq(1L), any(UpdateBalanceRequestDto.class));
-        verify(notificationClient).notify(any(NotificationRequestDto.class));
+        verify(notificationProducer).send(any(NotificationRequestDto.class));
     }
 
     @Test
@@ -81,7 +80,7 @@ public class CashServiceUnitTest {
         cashService.process(request);
 
         verify(accountClient).updateBalance(eq(2L), any(UpdateBalanceRequestDto.class));
-        verify(notificationClient).notify(any(NotificationRequestDto.class));
+        verify(notificationProducer).send(any(NotificationRequestDto.class));
     }
 
     @Test
@@ -108,7 +107,7 @@ public class CashServiceUnitTest {
 
         assertEquals("Operation blocked due to suspicious amount", exception.getMessage());
         verify(accountClient, never()).updateBalance(anyLong(), any());
-        verify(notificationClient, never()).notify(any());
+        verify(notificationProducer, never()).send(any());
     }
 
     @Test
@@ -138,7 +137,7 @@ public class CashServiceUnitTest {
         assertEquals(HttpStatus.BAD_REQUEST.value(), exception.getBody().getStatus());
         assertEquals("Withdraw amount exceeds balance", exception.getReason());
         verify(accountClient, never()).updateBalance(anyLong(), any());
-        verify(notificationClient, never()).notify(any());
+        verify(notificationProducer, never()).send(any());
     }
 
 }

@@ -1,6 +1,4 @@
 blocker-service:
   url: http://localhost:8081/check
-notification-service:
-  url: http://localhost:8087/notify
 account-service:
   url: http://localhost:8081/accounts
