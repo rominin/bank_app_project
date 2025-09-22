@@ -4,7 +4,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ru.practicum.java.exchangeservice.dto.CurrencyRateDto;
 import ru.practicum.java.exchangeservice.dto.ExchangeRateResponseDto;
 import ru.practicum.java.exchangeservice.model.ExchangeRate;
 import ru.practicum.java.exchangeservice.service.ExchangeService;
@@ -35,10 +34,4 @@ public class ExchangeController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PostMapping("/rates")
-    public ResponseEntity<Void> save(@RequestBody CurrencyRateDto dto) {
-        log.info("Сохраняется курс: {} → {} = {}", dto.getFrom(), dto.getTo(), dto.getRate());
-        service.save(dto);
-        return ResponseEntity.ok().build();
-    }
 }

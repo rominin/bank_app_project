@@ -27,6 +27,23 @@ spring:
     schemas: exchange_schema
     locations: classpath:/db/migration
 
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    consumer:
+      group-id: exchange-service
+      enable-auto-commit: true
+      auto-offset-reset: latest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: ru.practicum.java.exchangeservice.dto
+        spring.json.value.default.type: ru.practicum.java.exchangeservice.dto.CurrencyRateDto
+        max.poll.records: 1
+
+    listener:
+      concurrency: 1
+
 management:
   endpoints:
     web:
