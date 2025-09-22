@@ -5,7 +5,6 @@ import org.springframework.stereotype.Service;
 import ru.practicum.java.transferservice.client.AccountClient;
 import ru.practicum.java.transferservice.client.BlockerClient;
 import ru.practicum.java.transferservice.client.ExchangeClient;
-import ru.practicum.java.transferservice.client.NotificationClient;
 import ru.practicum.java.transferservice.dto.*;
 
 import java.math.BigDecimal;
@@ -17,7 +16,7 @@ public class TransferService {
     private final AccountClient accountClient;
     private final BlockerClient blockerClient;
     private final ExchangeClient exchangeClient;
-    private final NotificationClient notificationClient;
+    private final NotificationProducer notificationProducer;
 
     public void transfer(TransferRequestDto request) {
         UserAccountDto from = accountClient.getAccount(request.getFromAccountId());
@@ -53,7 +52,8 @@ public class TransferService {
                 .operationType("DEPOSIT")
                 .build());
 
-        notificationClient.notify(NotificationRequestDto.builder()
+        notificationProducer.send(NotificationRequestDto.builder()
+                .userId(from.getUserId().toString())
                 .userName(from.getUsername())
                 .message(String.format("%s %.2f %s",
                         "WITHDRAW", request.getAmount(),

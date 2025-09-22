@@ -22,6 +22,19 @@ spring:
           keycloak:
             token-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI:http://localhost:8080/realms/bank-app/protocol/openid-connect/token}
 
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all
+      retries: 10
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+    properties:
+      spring.json.add.type.headers: false
+
 management:
   endpoints:
     web:
@@ -38,7 +51,7 @@ logging:
 resilience4j:
   circuitbreaker:
     instances:
-      accountCircuitBreaker, updateCircuitBreaker, checkBlockCircuitBreaker, exchangeCircuitBreaker, notifyCircuitBreaker:
+      accountCircuitBreaker, updateCircuitBreaker, checkBlockCircuitBreaker, exchangeCircuitBreaker:
         register-health-indicator: true
         sliding-window-size: 10
         minimum-number-of-calls: 5
@@ -47,15 +60,13 @@ resilience4j:
 
   retry:
     instances:
-      accountRetry, updateRetry, checkBlockRetry, exchangeRetry, notifyRetry:
+      accountRetry, updateRetry, checkBlockRetry, exchangeRetry:
         max-attempts: 3
         wait-duration: 1s
 
 # properties previously residing in consul:
 blocker-service:
   url: ${BLOCKER_SERVICE_URL:http://localhost:8082/check}
-notification-service:
-  url: ${NOTIFICATON_SERVICE_URL:http://localhost:8087/notify}
 account-service:
   url: ${ACCOUNT_SERVICE_URL:http://localhost:8081/accounts}
 exchange-service:
