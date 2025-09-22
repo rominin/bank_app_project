@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import ru.practicum.java.exchangegeneratorservice.client.ExchangeClient;
 import ru.practicum.java.exchangegeneratorservice.config.CurrencyProperties;
 import ru.practicum.java.exchangegeneratorservice.dto.CurrencyRateDto;
 
@@ -20,7 +19,7 @@ public class RateGenerationServiceUnitTest {
     @MockitoBean
     private CurrencyProperties properties;
     @MockitoBean
-    private ExchangeClient exchangeClient;
+    private RateGeneratorProducer rateGeneratorProducer;
 
     @Autowired
     private RateGenerationService service;
@@ -36,6 +35,6 @@ public class RateGenerationServiceUnitTest {
 
         service.generateRates();
 
-        verify(exchangeClient, atLeast(12)).send(any(CurrencyRateDto.class));
+        verify(rateGeneratorProducer, atLeast(12)).publish(any(CurrencyRateDto.class));
     }
 }
