@@ -5,12 +5,6 @@ spring:
   application:
     name: notification-service
 
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:http://localhost:8080/realms/bank-app}
-
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/bank_db}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
@@ -28,6 +22,25 @@ spring:
     enabled: true
     schemas: notification_schema
     locations: classpath:/db/migration
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: notification-service
+      enable-auto-commit: false
+      auto-offset-reset: latest
+
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+
+        spring.json.value.default.type: ru.practicum.java.notificationservice.dto.NotificationRequest
+        spring.json.trusted.packages: ru.practicum.java.notificationservice.dto
+    listener:
+      ack-mode: MANUAL
 
 management:
   endpoints:

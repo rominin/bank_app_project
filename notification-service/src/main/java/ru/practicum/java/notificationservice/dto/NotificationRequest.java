@@ -13,6 +13,8 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class NotificationRequest {
+    @NotBlank(message = "user id is required")
+    private String userId;
     @NotBlank(message = "userName is required")
     private String userName;
     @NotBlank(message = "message is required")
