@@ -3,7 +3,6 @@ package ru.practicum.java.exchangegeneratorservice.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import ru.practicum.java.exchangegeneratorservice.client.ExchangeClient;
 import ru.practicum.java.exchangegeneratorservice.config.CurrencyProperties;
 import ru.practicum.java.exchangegeneratorservice.dto.CurrencyRateDto;
 
@@ -19,7 +18,7 @@ import java.util.Map;
 public class RateGenerationService {
 
     private final CurrencyProperties properties;
-    private final ExchangeClient exchangeClient;
+    private final RateGeneratorProducer rateGeneratorProducer;
 
     @Scheduled(fixedRate = 10000)
     public void generateRates() {
@@ -71,7 +70,7 @@ public class RateGenerationService {
                 .rate(rate)
                 .timestamp(timestamp)
                 .build();
-        exchangeClient.send(dto);
+        rateGeneratorProducer.publish(dto);
     }
 
     private double getRandom(double min, double max) {

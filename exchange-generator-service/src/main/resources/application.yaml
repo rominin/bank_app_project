@@ -5,34 +5,18 @@ spring:
   application:
     name: exchange-generator-service
 
-  security:
-    oauth2:
-      client:
-        registration:
-          exchange-generator-service:
-            authorizationGrantType: client_credentials
-            provider: keycloak
-            client-id: ${SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_EXCHANGE_GENERATOR_SERVICE_CLIENT_ID:exchange-generator-service_m2m}
-            client-secret: ${SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_EXCHANGE_GENERATOR_SERVICE_CLIENT_SECRET:juV1s9b0KlrXQfs5QoQAjhsTnItkToxw}
-        provider:
-          keycloak:
-            token-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI:http://localhost:8080/realms/bank-app/protocol/openid-connect/token}
-
-resilience4j:
-  circuitbreaker:
-    instances:
-      sendRateToExchangeServiceBreaker:
-        register-health-indicator: true
-        sliding-window-size: 10
-        minimum-number-of-calls: 5
-        failure-rate-threshold: 50
-        wait-duration-in-open-state: 5s
-
-  retry:
-    instances:
-      sendRateToExchangeServiceRetry:
-        max-attempts: 3
-        wait-duration: 1s
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: 1
+      retries: 0
+      properties:
+        enable.idempotence: false
+        max.in.flight.requests.per.connection: 1
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    properties:
+      spring.json.add.type.headers: false
 
 management:
   endpoints:
@@ -42,10 +26,6 @@ management:
   endpoint:
     health:
       show-details: always
-
-# properties previously residing in consul:
-exchange-service:
-  url: ${EXCHANGE_SERVICE_URL:http://localhost:8085/rates}
 
 currency:
   pairs:
