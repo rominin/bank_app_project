@@ -10,10 +10,9 @@ data:
   {{- range $key, $value := .Values.config }}
   {{- if and
       (ne $key "spring_security_oauth2_resourceserver_jwt_issuer_uri")
-      (ne $key "spring_security_oauth2_client_provider_keycloak_token_uri")
-      (ne $key "notification_service_url")
       (ne $key "database_url")
       (ne $key "database_username")
+      (ne $key "spring_kafka_bootstrap_servers")
 }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
@@ -30,5 +29,4 @@ data:
   # OTHER_CONFIG_PARAM: {{ .Values.config.some_other_config | quote }}
 
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: {{ tpl .Values.config.spring_security_oauth2_resourceserver_jwt_issuer_uri . | quote }}
-  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: {{ tpl .Values.config.spring_security_oauth2_client_provider_keycloak_token_uri . | quote }}
-  NOTIFICATON_SERVICE_URL: {{ tpl .Values.config.notification_service_url . | quote }}
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: {{ tpl .Values.config.spring_kafka_bootstrap_servers . | quote }}

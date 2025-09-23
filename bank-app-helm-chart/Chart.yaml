@@ -38,6 +38,12 @@ dependencies:
     alias: keycloak
     condition: keycloak.enabled
 
+  - name: kafka
+    version: "26.6.3"
+    repository: "https://charts.bitnami.com/bitnami"
+    alias: kafka
+    condition: kafka.enabled
+
   # Subchart for Notification Service
   - name: notification-service
     version: "0.1.0"

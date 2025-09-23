@@ -56,6 +56,24 @@ keycloak:
     - name: KC_HOSTNAME_STRICT
       value: "true"
 
+kafka:
+  enabled: true
+  replicaCount: 2
+  controller:
+    replicaCount: 1
+  persistence:
+    enabled: true
+    size: 1Gi
+  listeners:
+    client:
+      protocol: PLAINTEXT
+  service:
+    type: ClusterIP
+  auth:
+    clientProtocol: PLAINTEXT
+  provisioning:
+    enabled: false
+
 # Configuration for the notification-service subchart
 # NOTE: For local development (Minikube/Kind/Docker Desktop), build the image locally
 # (e.g., `docker build -t notification-service:0.0.1-SNAPSHOT .` in notification-service dir)
@@ -95,8 +113,8 @@ notification-service:
     database_username: "common_user"
     # database_password_secret: "{{ .Release.Name }}-common-db-postgresql" # Reference to secret created by DB chart
     # database_password_secret_key: "postgresql-password" # Key within the secret
-    spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
-  #    spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.bank-app-develop.svc.cluster.local:8080/realms/bank-app"
+
+    spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
   # Database connection details passed to notification-secret secret
   secret:
     enabled: true
@@ -125,6 +143,7 @@ exchange-service:
     database_url: "jdbc:postgresql://{{ .Release.Name }}-common-db:5432/commondb"
     database_username: "common_user"
     spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
+    spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
   secret:
     enabled: true
@@ -150,15 +169,7 @@ exchange-generator-service:
           - path: /
             pathType: ImplementationSpecific
   config:
-    spring_security_oauth2_client_provider_keycloak_token_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token"
-    exchange_service_url: "http://bank-app-exchange-service.{{ .Release.Namespace }}.svc.cluster.local:8085/rates"
-
-  secret:
-    enabled: true
-    name: exchange-generator-secret
-    data:
-      SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_EXCHANGE_GENERATOR_SERVICE_CLIENT_ID: exchange-generator-service_m2m
-      SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_EXCHANGE_GENERATOR_SERVICE_CLIENT_SECRET: juV1s9b0KlrXQfs5QoQAjhsTnItkToxw
+    spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
 blocker-service:
   replicaCount: 1
@@ -201,9 +212,9 @@ transfer-service:
     spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
     spring_security_oauth2_client_provider_keycloak_token_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token"
     blocker_service_url: "http://bank-app-blocker-service.{{ .Release.Namespace }}.svc.cluster.local:8082/check"
-    notification_service_url: "http://bank-app-notification-service.{{ .Release.Namespace }}.svc.cluster.local:8087/notify"
     account_service_url: "http://bank-app-accounts-service.{{ .Release.Namespace }}.svc.cluster.local:8081/accounts"
     exchange_service_url: "http://bank-app-exchange-service.{{ .Release.Namespace }}.svc.cluster.local:8085"
+    spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
   secret:
     enabled: true
@@ -233,8 +244,8 @@ cash-service:
     spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
     spring_security_oauth2_client_provider_keycloak_token_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token"
     blocker_service_url: "http://bank-app-blocker-service.{{ .Release.Namespace }}.svc.cluster.local:8082/check"
-    notification_service_url: "http://bank-app-notification-service.{{ .Release.Namespace }}.svc.cluster.local:8087/notify"
     account_service_url: "http://bank-app-accounts-service.{{ .Release.Namespace }}.svc.cluster.local:8081/accounts"
+    spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
   secret:
     enabled: true
@@ -264,15 +275,12 @@ accounts-service:
     database_url: "jdbc:postgresql://{{ .Release.Name }}-common-db:5432/commondb"
     database_username: "common_user"
     spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
-    spring_security_oauth2_client_provider_keycloak_token_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token"
-    notification_service_url: "http://bank-app-notification-service.{{ .Release.Namespace }}.svc.cluster.local:8087/notify"
+    spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
   secret:
     enabled: true
     name: accounts-secret
     data:
-      SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_ACCOUNTS_SERVICE_CLIENT_ID: accounts-service_m2m
-      SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_ACCOUNTS_SERVICE_CLIENT_SECRET: vVwOHF8UY8Oah9a3aZGSt0GgyK1BflDI
       SPRING_DATASOURCE_PASSWORD: postgres
       SECURITY_JWT_SECRET: wj38dKSk4Xpe49TrsTcv82yNvmz1qKwLZnUp1fZ5U7A=
 

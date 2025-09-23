@@ -8,7 +8,11 @@ data:
   # Example: Generic key-value pairs from .Values.config
   # Note: We process database_url separately below using tpl
   {{- range $key, $value := .Values.config }}
-  {{- if and (ne $key "database_url") (ne $key "spring_security_oauth2_resourceserver_jwt_issuer_uri") }}
+  {{- if and
+        (ne $key "database_url")
+        (ne $key "spring_security_oauth2_resourceserver_jwt_issuer_uri")
+        (ne $key "spring_kafka_bootstrap_servers")
+      }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
   {{- end }}
@@ -25,3 +29,4 @@ data:
   # OTHER_CONFIG_PARAM: {{ .Values.config.some_other_config | quote }}
 
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: {{ tpl .Values.config.spring_security_oauth2_resourceserver_jwt_issuer_uri . | quote }}
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: {{ tpl .Values.config.spring_kafka_bootstrap_servers . | quote }}

@@ -54,14 +54,11 @@ config:
   database_url: "jdbc:postgresql://{{ .Release.Name }}-common-db:5432/commondb"
   database_username: "common_user"
   spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
-  spring_security_oauth2_client_provider_keycloak_token_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token"
-  notification_service_url: "http://bank-app-notification-service.{{ .Release.Namespace }}.svc.cluster.local:8087/notify"
+  spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
 secret:
   enabled: true
   name: accounts-secret
   data:
-    SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_CASH_SERVICE_CLIENT_ID: accounts-service_m2m
-    SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_CASH_SERVICE_CLIENT_SECRET: vVwOHF8UY8Oah9a3aZGSt0GgyK1BflDI
     SPRING_DATASOURCE_PASSWORD: postgres
     SECURITY_JWT_SECRET: wj38dKSk4Xpe49TrsTcv82yNvmz1qKwLZnUp1fZ5U7A=

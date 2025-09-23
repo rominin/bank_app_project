@@ -54,8 +54,8 @@ config:
     spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
     spring_security_oauth2_client_provider_keycloak_token_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token"
     blocker_service_url: "http://bank-app-blocker-service.{{ .Release.Namespace }}.svc.cluster.local:8082/check"
-    notification_service_url: "http://bank-app-notification-service.{{ .Release.Namespace }}.svc.cluster.local:8087/notify"
     account_service_url: "http://bank-app-accounts-service.{{ .Release.Namespace }}.svc.cluster.local:8081/accounts"
+    spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
 secret:
   enabled: true

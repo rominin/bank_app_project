@@ -54,8 +54,6 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ include "exchange-generator-service.fullname" . }}
-            - secretRef:
-                name: {{ .Values.secret.name }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

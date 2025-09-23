@@ -126,7 +126,7 @@ affinity: {}
 config:
   database_url: "jdbc:postgresql://{{ .Release.Name }}-common-db:5432/commondb"
   database_username: "common_user"
-  spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
+  spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
 secret:
   enabled: true
