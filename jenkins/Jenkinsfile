@@ -183,6 +183,34 @@ pipeline {
             }
         }
 
+        stage('Install Kafka (KRaft) to TEST') {
+            steps {
+                sh """
+                  helm repo add bitnami https://charts.bitnami.com/bitnami
+                  helm repo update
+
+                  helm upgrade --install kafka bitnami/kafka \\
+                    --version 26.6.3 \\
+                    --namespace test --create-namespace \\
+                    --set kraft.enabled=true \\
+                    --set controller.replicaCount=1 \\
+                    --set controller.persistence.enabled=true \\
+                    --set controller.persistence.size=1Gi \\
+                    --set broker.replicaCount=2 \\
+                    --set broker.persistence.enabled=true \\
+                    --set broker.persistence.size=5Gi \\
+                    --set listeners.client.protocol=PLAINTEXT \\
+                    --set service.ports.client=9092 \\
+                    --set-string extraConfig="default.replication.factor=2
+                        offsets.topic.replication.factor=2
+                        transaction.state.log.replication.factor=2
+                        transaction.state.log.min.isr=1
+                        num.partitions=3
+                        auto.create.topics.enable=false"
+                """
+            }
+        }
+
         stage('Helm Deploy to TEST') {
             parallel {
                 stage('Accounts Service') {
@@ -197,9 +225,8 @@ pipeline {
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
-                          --set config.spring_security_oauth2_client_provider_keycloak_token_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
-                          --set config.notification_service_url=http://notification-service:8087/notify
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
                         """
                     }
                 }
@@ -232,8 +259,8 @@ pipeline {
                           --set config.spring_security_oauth2_client_provider_keycloak_token_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
                           --set config.blocker_service_url=http://blocker-service:8082/check \\
-                          --set config.notification_service_url=http://notification-service:8087/notify \\
-                          --set config.account_service_url=http://accounts-service:8081/accounts
+                          --set config.account_service_url=http://accounts-service:8081/accounts \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
                         """
                     }
                 }
@@ -248,8 +275,7 @@ pipeline {
                           --set ingress.hosts[0].host=exchange-generator.test.local \\
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
-                          --set config.spring_security_oauth2_client_provider_keycloak_token_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token \\
-                          --set config.exchange_service_url=http://exchange-service:8085/rates
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
                         """
                     }
                 }
@@ -265,7 +291,8 @@ pipeline {
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
-                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app
+                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
                         """
                     }
                 }
@@ -302,7 +329,7 @@ pipeline {
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
-                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
                         """
                     }
                 }
@@ -320,9 +347,9 @@ pipeline {
                           --set config.spring_security_oauth2_client_provider_keycloak_token_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
                           --set config.blocker_service_url=http://blocker-service:8082/check \\
-                          --set config.notification_service_url=http://notification-service:8087/notify \\
                           --set config.account_service_url=http://accounts-service:8081/accounts \\
-                          --set config.exchange_service_url=http://exchange-service:8085
+                          --set config.exchange_service_url=http://exchange-service:8085 \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
                         """
                     }
                 }
@@ -413,6 +440,34 @@ pipeline {
             }
         }
 
+        stage('Install Kafka (KRaft) to PROD') {
+                    steps {
+                        sh """
+                          helm repo add bitnami https://charts.bitnami.com/bitnami
+                          helm repo update
+
+                          helm upgrade --install kafka bitnami/kafka \\
+                            --version 26.6.3 \\
+                            --namespace prod --create-namespace \\
+                            --set kraft.enabled=true \\
+                            --set controller.replicaCount=1 \\
+                            --set controller.persistence.enabled=true \\
+                            --set controller.persistence.size=1Gi \\
+                            --set broker.replicaCount=2 \\
+                            --set broker.persistence.enabled=true \\
+                            --set broker.persistence.size=5Gi \\
+                            --set listeners.client.protocol=PLAINTEXT \\
+                            --set service.ports.client=9092 \\
+                            --set-string extraConfig="default.replication.factor=2
+                                offsets.topic.replication.factor=2
+                                transaction.state.log.replication.factor=2
+                                transaction.state.log.min.isr=1
+                                num.partitions=3
+                                auto.create.topics.enable=false"
+                        """
+                    }
+                }
+
         stage('Helm Deploy to PROD') {
             parallel {
                 stage('Accounts Service') {
@@ -427,9 +482,8 @@ pipeline {
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
-                          --set config.spring_security_oauth2_client_provider_keycloak_token_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
-                          --set config.notification_service_url=http://notification-service:8087/notify
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
                         """
                     }
                 }
@@ -462,8 +516,8 @@ pipeline {
                           --set config.spring_security_oauth2_client_provider_keycloak_token_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
                           --set config.blocker_service_url=http://blocker-service:8082/check \\
-                          --set config.notification_service_url=http://notification-service:8087/notify \\
-                          --set config.account_service_url=http://accounts-service:8081/accounts
+                          --set config.account_service_url=http://accounts-service:8081/accounts \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
                         """
                     }
                 }
@@ -478,8 +532,7 @@ pipeline {
                           --set ingress.hosts[0].host=exchange-generator.prod.local \\
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
-                          --set config.spring_security_oauth2_client_provider_keycloak_token_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token \\
-                          --set config.exchange_service_url=http://exchange-service:8085/rates
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
                         """
                     }
                 }
@@ -495,7 +548,8 @@ pipeline {
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
-                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app
+                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
                         """
                     }
                 }
@@ -532,7 +586,7 @@ pipeline {
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
-                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
                         """
                     }
                 }
@@ -550,9 +604,9 @@ pipeline {
                           --set config.spring_security_oauth2_client_provider_keycloak_token_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app/protocol/openid-connect/token \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
                           --set config.blocker_service_url=http://blocker-service:8082/check \\
-                          --set config.notification_service_url=http://notification-service:8087/notify \\
                           --set config.account_service_url=http://accounts-service:8081/accounts \\
-                          --set config.exchange_service_url=http://exchange-service:8085
+                          --set config.exchange_service_url=http://exchange-service:8085 \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
                         """
                     }
                 }
