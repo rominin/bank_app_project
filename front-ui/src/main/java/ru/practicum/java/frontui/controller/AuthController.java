@@ -2,6 +2,7 @@ package ru.practicum.java.frontui.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,8 @@ public class AuthController {
     private String accountServiceUrl;
 
     private final RestTemplate restTemplate;
+    private final MeterRegistry registry;
+
 
     @GetMapping("/login")
     public String login() {
@@ -55,11 +58,14 @@ public class AuthController {
             cookie.setMaxAge(24 * 60 * 60); // 1 day
             response.addCookie(cookie);
 
+            registry.counter("ui_login_total", "username", username, "result", "success").increment();
             return "redirect:/home";
         } catch (HttpClientErrorException e) {
+            registry.counter("ui_login_total", "username", username, "result", "failure").increment();
             model.addAttribute("error", e.getResponseBodyAsString());
             return "login";
         } catch (JsonProcessingException e) {
+            registry.counter("ui_login_total", "username", username, "result", "failure").increment();
             model.addAttribute("error", e.getMessage());
             return "login";
         }

@@ -1,5 +1,6 @@
 package ru.practicum.java.frontui.controller;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,6 +37,7 @@ public class HomeController {
     private final CashService cashService;
     private final TransferService transferService;
     private final ExchangeService exchangeService;
+    private final MeterRegistry registry;
 
     @GetMapping
     public String home(@RequestParam(required = false, name = "recipientUsername") String recipientUsername,
@@ -176,8 +178,8 @@ public class HomeController {
 
     @PostMapping("/accounts/add")
     public String addAccount(@RequestParam("userId") Long userId,
-                                @RequestParam("currency") String currency,
-                                RedirectAttributes redirectAttributes) {
+                             @RequestParam("currency") String currency,
+                             RedirectAttributes redirectAttributes) {
         try {
             accountAndProfileService.addAccount(userId, currency);
             return "redirect:/home";
@@ -195,9 +197,9 @@ public class HomeController {
 
     @PostMapping("/accounts/edit")
     public String editAccount(@RequestParam("userId") Long userId,
-                             @RequestParam("accountId") Long accountId,
-                             @RequestParam("currency") String currency,
-                             RedirectAttributes redirectAttributes) {
+                              @RequestParam("accountId") Long accountId,
+                              @RequestParam("currency") String currency,
+                              RedirectAttributes redirectAttributes) {
         try {
             accountAndProfileService.updateAccountCurrency(accountId, userId, currency);
             return "redirect:/home";
@@ -243,12 +245,25 @@ public class HomeController {
     @PostMapping("/transfer")
     public String selfTransfer(@ModelAttribute TransferRequestDto request,
                                RedirectAttributes redirectAttributes) {
+        String fromUser = currentUsername();
         try {
             transferService.transfer(request);
             redirectAttributes.addFlashAttribute("selfTransferSuccess", "Перевод выполнен успешно!");
         } catch (HttpClientErrorException.BadRequest e) {
             redirectAttributes.addFlashAttribute("selfTransferError", "Ошибка: " + e.getResponseBodyAsString());
+            registry.counter("ui_transfer_failed_total",
+                    "kind", "self",
+                    "fromUser", fromUser != null ? fromUser : "anonymous",
+                    "fromAccountId", String.valueOf(request.getFromAccountId()),
+                    "toAccountId", String.valueOf(request.getToAccountId())
+            ).increment();
         } catch (Exception e) {
+            registry.counter("ui_transfer_failed_total",
+                    "kind", "self",
+                    "fromUser", fromUser != null ? fromUser : "anonymous",
+                    "fromAccountId", String.valueOf(request.getFromAccountId()),
+                    "toAccountId", String.valueOf(request.getToAccountId())
+            ).increment();
             redirectAttributes.addFlashAttribute("selfTransferError", "Непредвиденная ошибка: " + e.getMessage());
         }
         return "redirect:/home";
@@ -259,15 +274,33 @@ public class HomeController {
                                  @RequestParam("toAccountId") Long toAccountId,
                                  @RequestParam("amount") BigDecimal amount,
                                  RedirectAttributes redirectAttributes) {
+        String fromUser = currentUsername();
         try {
             transferService.transfer(new TransferRequestDto(fromAccountId, toAccountId, amount));
             redirectAttributes.addFlashAttribute("transferToUserSuccess", "Перевод успешно выполнен!");
         } catch (HttpClientErrorException.BadRequest e) {
+            registry.counter("ui_transfer_failed_total",
+                    "kind", "toUser",
+                    "fromUser", fromUser != null ? fromUser : "anonymous",
+                    "fromAccountId", String.valueOf(fromAccountId),
+                    "toAccountId", String.valueOf(toAccountId)
+            ).increment();
             redirectAttributes.addFlashAttribute("transferToUserError", "Ошибка: " + e.getResponseBodyAsString());
         } catch (Exception e) {
+            registry.counter("ui_transfer_failed_total",
+                    "kind", "toUser",
+                    "fromUser", fromUser != null ? fromUser : "anonymous",
+                    "fromAccountId", String.valueOf(fromAccountId),
+                    "toAccountId", String.valueOf(toAccountId)
+            ).increment();
             redirectAttributes.addFlashAttribute("transferToUserError", "Непредвиденная ошибка: " + e.getMessage());
         }
         return "redirect:/home";
+    }
+
+    private String currentUsername() {
+        Authentication a = SecurityContextHolder.getContext().getAuthentication();
+        return (a != null && a.isAuthenticated() && a.getPrincipal() != null) ? a.getName() : null;
     }
 
 }
