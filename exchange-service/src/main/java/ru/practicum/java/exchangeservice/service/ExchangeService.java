@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.practicum.java.exchangeservice.dto.CurrencyRateDto;
+import ru.practicum.java.exchangeservice.metrics.RatesMetrics;
 import ru.practicum.java.exchangeservice.model.ExchangeRate;
 import ru.practicum.java.exchangeservice.repo.ExchangeRateRepository;
 
@@ -18,6 +19,7 @@ import java.util.Optional;
 public class ExchangeService {
 
     private final ExchangeRateRepository repository;
+    private final RatesMetrics ratesMetrics;
 
     public List<ExchangeRate> getRates(String base) {
         return repository.findLatestByBase(base);
@@ -44,5 +46,6 @@ public class ExchangeService {
                 .timestamp(dto.getTimestamp())
                 .build();
         repository.save(rate);
+        ratesMetrics.markRateUpdated(dto.getTimestamp());
     }
 }
