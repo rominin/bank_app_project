@@ -1,5 +1,6 @@
 package ru.practicum.java.notificationservice.service;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,7 @@ import ru.practicum.java.notificationservice.dto.NotificationRequest;
 public class NotificationListener {
 
     private final NotificationService notificationService;
+    private final MeterRegistry registry;
 
     @Observed(
             name = "notifications.consume",
@@ -25,10 +27,19 @@ public class NotificationListener {
         try {
             log.info("Incoming notification for user: {}", notification.getUserName());
             notificationService.sendNotification(notification);
+            registry.counter("notification_sent_total",
+                    "userName", nullSafe(notification.getUserName())).increment();
             ack.acknowledge();
         } catch (Exception e) {
+            registry.counter("notification_send_failed_total",
+                    "userName", notification != null ? nullSafe(notification.getUserName()) : "unknown").increment();
+
             log.error("Error while processing notification, will be re-delivered", e);
         }
+    }
+
+    private String nullSafe(String v) {
+        return (v == null || v.isBlank()) ? "unknown" : v;
     }
 
 }
