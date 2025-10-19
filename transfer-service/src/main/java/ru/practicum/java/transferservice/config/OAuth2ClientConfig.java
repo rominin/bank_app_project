@@ -10,23 +10,24 @@ import org.springframework.web.client.RestTemplate;
 public class OAuth2ClientConfig {
 
     @Bean
-    public RestTemplate restTemplate(OAuth2AuthorizedClientManager authorizedClientManager) {
-        RestTemplate restTemplate = new RestTemplate();
+    public RestTemplate restTemplate(
+            OAuth2AuthorizedClientManager authorizedClientManager,
+            org.springframework.boot.web.client.RestTemplateBuilder builder
+    ) {
+        return builder
+                .additionalInterceptors((request, body, execution) -> {
+                    OAuth2AuthorizeRequest authRequest = OAuth2AuthorizeRequest
+                            .withClientRegistrationId("transfer-service")
+                            .principal("transfer-client")
+                            .build();
 
-        restTemplate.getInterceptors().add((request, body, execution) -> {
-           OAuth2AuthorizeRequest authRequest = OAuth2AuthorizeRequest
-                   .withClientRegistrationId("transfer-service")
-                   .principal("transfer-client")
-                   .build();
+                    OAuth2AuthorizedClient client = authorizedClientManager.authorize(authRequest);
+                    String token = client.getAccessToken().getTokenValue();
 
-           OAuth2AuthorizedClient client = authorizedClientManager.authorize(authRequest);
-           String token = client.getAccessToken().getTokenValue();
-
-           request.getHeaders().setBearerAuth(token);
-           return execution.execute(request, body);
-        });
-
-        return restTemplate;
+                    request.getHeaders().setBearerAuth(token);
+                    return execution.execute(request, body);
+                })
+                .build();
     }
 
     @Bean

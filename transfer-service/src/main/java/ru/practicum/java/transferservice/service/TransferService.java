@@ -1,5 +1,6 @@
 package ru.practicum.java.transferservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import ru.practicum.java.transferservice.client.AccountClient;
@@ -18,6 +19,11 @@ public class TransferService {
     private final ExchangeClient exchangeClient;
     private final NotificationProducer notificationProducer;
 
+    @Observed(
+            name = "transfer.process",
+            contextualName = "transfer-process",
+            lowCardinalityKeyValues = {"app", "transfer-service"}
+    )
     public void transfer(TransferRequestDto request) {
         UserAccountDto from = accountClient.getAccount(request.getFromAccountId());
         UserAccountDto to = accountClient.getAccount(request.getToAccountId());

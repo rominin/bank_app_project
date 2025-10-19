@@ -2,6 +2,7 @@ package ru.practicum.java.transferservice.client;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
@@ -22,6 +23,7 @@ public class ExchangeClient {
 
     private final RestTemplate restTemplate;
 
+    @Observed(name = "exchange.get-rate", contextualName = "get-exchange-rate", lowCardinalityKeyValues = {"app", "transfer-service"})
     @Retry(name = "exchangeRetry", fallbackMethod = "fallbackExchange")
     @CircuitBreaker(name = "exchangeCircuitBreaker", fallbackMethod = "fallbackExchange")
     public BigDecimal getExchangeRate(Currency from, Currency to) {

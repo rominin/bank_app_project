@@ -1,5 +1,6 @@
 package ru.practicum.java.transferservice.controller;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,6 +15,11 @@ public class TransferController {
 
     private final TransferService transferService;
 
+    @Observed(
+            name = "transfer.http",
+            contextualName = "transfer-endpoint",
+            lowCardinalityKeyValues = {"app", "transfer-service"}
+    )
     @PostMapping
     public ResponseEntity<String> transfer(@RequestBody TransferRequestDto request) {
         transferService.transfer(request);

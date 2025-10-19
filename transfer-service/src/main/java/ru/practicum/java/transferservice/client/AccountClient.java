@@ -2,6 +2,7 @@ package ru.practicum.java.transferservice.client;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -21,6 +22,7 @@ public class AccountClient {
 
     private final RestTemplate restTemplate;
 
+    @Observed(name = "accounts.get", contextualName = "get-account", lowCardinalityKeyValues = {"app", "transfer-service"})
     @Retry(name = "accountRetry", fallbackMethod = "fallbackGetAccount")
     @CircuitBreaker(name = "accountCircuitBreaker", fallbackMethod = "fallbackGetAccount")
     public UserAccountDto getAccount(Long accountId) {
@@ -46,6 +48,7 @@ public class AccountClient {
         return null;
     }
 
+    @Observed(name = "accounts.update", contextualName = "update-balance", lowCardinalityKeyValues = {"app", "transfer-service"})
     @Retry(name = "updateRetry", fallbackMethod = "fallbackUpdate")
     @CircuitBreaker(name = "updateCircuitBreaker", fallbackMethod = "fallbackUpdate")
     public void updateBalance(Long accountId, UpdateBalanceRequestDto requestDto) {
