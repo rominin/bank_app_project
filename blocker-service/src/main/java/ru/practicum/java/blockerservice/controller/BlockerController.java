@@ -1,5 +1,6 @@
 package ru.practicum.java.blockerservice.controller;
 
+import io.micrometer.core.annotation.Timed;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,7 @@ public class BlockerController {
 
     private final BlockerService blockerService;
 
+    @Timed(value = "http_blocker_check", histogram = true)
     @PostMapping("/check")
     public ResponseEntity<BlockCheckResponse> check(@Valid @RequestBody BlockCheckRequest request) {
         return ResponseEntity.ok(blockerService.check(request));
