@@ -1,5 +1,8 @@
 package ru.practicum.java.exchangegeneratorservice.service;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,6 +16,8 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +25,21 @@ public class RateGenerationService {
 
     private final CurrencyProperties properties;
     private final RateGeneratorProducer rateGeneratorProducer;
+    private final MeterRegistry registry;
+
+    private final Map<String, AtomicLong> lastUpdate = new ConcurrentHashMap<>();
+
+    private void markGenerated(String from, String to, Instant ts) {
+        Tags tags = Tags.of("from", from, "to", to);
+        Counter.builder("rates_generated_total").tags(tags).register(registry).increment();
+
+        String key = from + "_" + to;
+        lastUpdate.computeIfAbsent(key, k -> {
+            AtomicLong ref = new AtomicLong(ts.getEpochSecond());
+            registry.gauge("rates_last_update_seconds", tags, ref, AtomicLong::get);
+            return ref;
+        }).set(ts.getEpochSecond());
+    }
 
     @Observed(name = "rates.generate", contextualName = "generate-rates",
             lowCardinalityKeyValues = {"component", "exchange-generator"})
@@ -73,6 +93,9 @@ public class RateGenerationService {
                 .rate(rate)
                 .timestamp(timestamp)
                 .build();
+
+        markGenerated(from, to, timestamp);
+
         rateGeneratorProducer.publish(dto);
     }
 
