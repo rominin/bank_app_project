@@ -3,12 +3,15 @@ package ru.practicum.java.transferservice.service;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import ru.practicum.java.transferservice.dto.NotificationRequestDto;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class NotificationProducer {
 
     private static final String TOPIC = "notifications";
@@ -21,16 +24,23 @@ public class NotificationProducer {
             lowCardinalityKeyValues = {"topic", "notifications"}
     )
     public void send(NotificationRequestDto notification) {
-        kafkaTemplate.send(TOPIC, notification.getUserId(), notification)
-                .whenComplete((result, exception) -> {
-                    if (exception != null) {
-                        registry.counter("transfer_notification_publish_errors_total",
-                                "topic", TOPIC,
-                                "userId", notification.getUserId() == null ? "unknown" : notification.getUserId()
-                        ).increment();
-                        System.err.println("Не получилось отправить: " + exception.getMessage());
-                    }
-                });
+        MDC.put("event", "notification_publish");
+        try {
+            kafkaTemplate.send(TOPIC, notification.getUserId(), notification)
+                    .whenComplete((result, exception) -> {
+                        if (exception != null) {
+                            log.error("Kafka publish error: {}", exception.getMessage());
+                            registry.counter("transfer_notification_publish_errors_total",
+                                    "topic", TOPIC,
+                                    "userId", notification.getUserId() == null ? "unknown" : notification.getUserId()
+                            ).increment();
+                        } else {
+                            log.info("Kafka publish success");
+                        }
+                    });
+        } finally {
+            MDC.remove("event");
+        }
     }
 
 }

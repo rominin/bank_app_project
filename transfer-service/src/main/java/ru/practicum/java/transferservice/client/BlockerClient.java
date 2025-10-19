@@ -4,6 +4,8 @@ import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
@@ -15,6 +17,7 @@ import ru.practicum.java.transferservice.dto.BlockCheckResponseDto;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class BlockerClient {
 
     @Value("${blocker-service.url}")
@@ -26,15 +29,22 @@ public class BlockerClient {
     @Retry(name = "checkBlockRetry", fallbackMethod = "fallbackCheckBlock")
     @CircuitBreaker(name = "checkBlockCircuitBreaker", fallbackMethod = "fallbackCheckBlock")
     public boolean isBlocked(BlockCheckRequestDto checkRequest) {
-        HttpEntity<BlockCheckRequestDto> entity = new HttpEntity<>(checkRequest);
+        MDC.put("event", "blocker_check");
+        try {
+            HttpEntity<BlockCheckRequestDto> entity = new HttpEntity<>(checkRequest);
 
-        ResponseEntity<BlockCheckResponseDto> response = restTemplate.exchange(blockerServiceUrl, HttpMethod.POST, entity, BlockCheckResponseDto.class);
+            ResponseEntity<BlockCheckResponseDto> response = restTemplate.exchange(blockerServiceUrl, HttpMethod.POST, entity, BlockCheckResponseDto.class);
 
-        return response.getBody() != null && response.getBody().isBlocked();
+            boolean blocked = response.getBody() != null && response.getBody().isBlocked();
+            log.info("Blocker ответ: {}", blocked ? "BLOCKED" : "ALLOWED");
+            return blocked;
+        } finally {
+            MDC.remove("event");
+        }
     }
 
     public boolean fallbackCheckBlock(BlockCheckRequestDto checkRequest, Throwable ex) {
-        System.out.println("Fallback triggered for check request: " + checkRequest + " " + ex.getMessage());
+        log.error("Fallback blocker_check — {}", ex.getMessage());
         return true;
     }
 
