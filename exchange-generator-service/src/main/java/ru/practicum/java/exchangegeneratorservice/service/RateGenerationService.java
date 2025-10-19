@@ -1,5 +1,6 @@
 package ru.practicum.java.exchangegeneratorservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,8 @@ public class RateGenerationService {
     private final CurrencyProperties properties;
     private final RateGeneratorProducer rateGeneratorProducer;
 
+    @Observed(name = "rates.generate", contextualName = "generate-rates",
+            lowCardinalityKeyValues = {"component", "exchange-generator"})
     @Scheduled(fixedRate = 10000)
     public void generateRates() {
         List<String> currencies = properties.getPairs();
