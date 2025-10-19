@@ -1,5 +1,6 @@
 package ru.practicum.java.cashservice.controller;
 
+import io.micrometer.core.annotation.Timed;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +18,7 @@ public class CashController {
 
     private final CashService cashService;
 
+    @Timed(value = "http_cash_process", histogram = true)
     @PostMapping
     public ResponseEntity<Void> processOperation(@RequestBody @Valid OperationRequestDto request) {
         log.info("Запрос операции: {} {} (accountId: {})", request.getOperationType(), request.getAmount(), request.getAccountId());

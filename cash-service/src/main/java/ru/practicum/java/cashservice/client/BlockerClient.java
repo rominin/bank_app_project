@@ -2,6 +2,8 @@ package ru.practicum.java.cashservice.client;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,6 +24,8 @@ public class BlockerClient {
 
     private final RestTemplate restTemplate;
 
+    private final MeterRegistry meterRegistry;
+
     @Observed(name = "cash.blocker.check", contextualName = "check-block",
             lowCardinalityKeyValues = {"component", "cash-service"})
     @Retry(name = "checkBlockRetry", fallbackMethod = "fallbackCheckBlock")
@@ -35,6 +39,12 @@ public class BlockerClient {
     }
 
     public boolean fallbackCheckBlock(BlockCheckRequestDto checkRequest, Throwable ex) {
+        Counter.builder("cash_fallback_total")
+                .tag("client", "blocker")
+                .tag("method", "check")
+                .register(meterRegistry)
+                .increment();
+
         System.out.println("Fallback triggered for request: " + checkRequest + " " + ex.getMessage());
         return true;
     }

@@ -2,6 +2,8 @@ package ru.practicum.java.cashservice.client;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +27,8 @@ public class AccountClient {
 
     private final RestTemplate restTemplate;
 
+    private final MeterRegistry meterRegistry;
+
     @Observed(name = "cash.account.get", contextualName = "get-account",
             lowCardinalityKeyValues = {"component", "cash-service"})
     @Retry(name = "accountRetry", fallbackMethod = "fallbackGetAccount")
@@ -47,6 +51,12 @@ public class AccountClient {
     }
 
     public UserAccountDto fallbackGetAccount(Long accountId, Throwable ex) {
+        Counter.builder("cash_fallback_total")
+                .tag("client", "account")
+                .tag("method", "get")
+                .register(meterRegistry)
+                .increment();
+
         log.error("Fallback: не удалось получить аккаунт {} — {}", accountId, ex.getMessage());
         return null;
     }
@@ -64,6 +74,12 @@ public class AccountClient {
     }
 
     public void fallbackUpdate(Long accountId, UpdateBalanceRequestDto dto, Throwable ex) {
+        Counter.builder("cash_fallback_total")
+                .tag("client", "account")
+                .tag("method", "update")
+                .register(meterRegistry)
+                .increment();
+
         log.error("Fallback: не удалось обновить баланс аккаунта {} — {}", accountId, ex.getMessage());
         if (ex instanceof HttpClientErrorException.BadRequest) {
             throw (HttpClientErrorException.BadRequest) ex;
