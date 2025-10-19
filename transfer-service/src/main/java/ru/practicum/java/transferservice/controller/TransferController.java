@@ -1,5 +1,6 @@
 package ru.practicum.java.transferservice.controller;
 
+import io.micrometer.core.annotation.Timed;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ public class TransferController {
 
     private final TransferService transferService;
 
+    @Timed(value = "http.server.transfer", percentiles = {0.5, 0.9, 0.95, 0.99})
     @Observed(
             name = "transfer.http",
             contextualName = "transfer-endpoint",
