@@ -7,6 +7,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
@@ -34,20 +35,33 @@ public class AccountClient {
     @Retry(name = "accountRetry", fallbackMethod = "fallbackGetAccount")
     @CircuitBreaker(name = "accountCircuitBreaker", fallbackMethod = "fallbackGetAccount")
     public UserAccountDto getAccount(Long accountId) {
-        ResponseEntity<UserAccountDto> response = restTemplate.exchange(
-                accountServiceUrl + "/" + accountId,
-                HttpMethod.GET,
-                null,
-                UserAccountDto.class
-        );
+        MDC.put("event", "account_get_attempt");
+        MDC.put("account_id", String.valueOf(accountId));
+        try {
+            ResponseEntity<UserAccountDto> response = restTemplate.exchange(
+                    accountServiceUrl + "/" + accountId,
+                    HttpMethod.GET,
+                    null,
+                    UserAccountDto.class
+            );
 
-        UserAccountDto user = response.getBody();
-        if (user == null) {
-            throw new IllegalStateException("User profile could not be loaded");
+            UserAccountDto user = response.getBody();
+            if (user == null) {
+                throw new IllegalStateException("User profile could not be loaded");
+            }
+            MDC.put("event", "account_get_success");
+            MDC.put("user_id", String.valueOf(user.getUserId()));
+            MDC.put("username", user.getUsername() == null ? "unknown" : user.getUsername());
+
+            log.info("Получен аккаунт {} с балансом {}", user.getAccountId(), user.getBalance());
+            return user;
+        } catch (Exception e) {
+            MDC.put("event", "account_get_error");
+            log.error("Ошибка запроса аккаунта {}", accountId, e);
+            throw e;
+        } finally {
+            MDC.remove("event");
         }
-
-        log.info("Получен аккаунт {} с балансом {}", user.getAccountId(), user.getBalance());
-        return user;
     }
 
     public UserAccountDto fallbackGetAccount(Long accountId, Throwable ex) {

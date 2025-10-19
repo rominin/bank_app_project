@@ -1,5 +1,6 @@
 package ru.practicum.java.cashservice.service;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,9 @@ public class NotificationProducerUnitTest {
     @MockitoBean
     private KafkaTemplate<String, NotificationRequestDto> kafkaTemplate;
 
+    @MockitoBean
+    private MeterRegistry meterRegistry;
+
     @Autowired
     private NotificationProducer notificationProducer;
 
@@ -36,7 +40,7 @@ public class NotificationProducerUnitTest {
         notificationProducer.send(dto);
 
         ArgumentCaptor<String> topicCap = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<String> keyCap   = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> keyCap = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<NotificationRequestDto> valueCap = ArgumentCaptor.forClass(NotificationRequestDto.class);
 
         verify(kafkaTemplate).send(topicCap.capture(), keyCap.capture(), valueCap.capture());

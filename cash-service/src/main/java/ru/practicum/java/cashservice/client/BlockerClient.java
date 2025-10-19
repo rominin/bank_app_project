@@ -6,6 +6,8 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
@@ -17,6 +19,7 @@ import ru.practicum.java.cashservice.dto.BlockCheckResponseDto;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class BlockerClient {
 
     @Value("${blocker-service.url}")
@@ -31,11 +34,27 @@ public class BlockerClient {
     @Retry(name = "checkBlockRetry", fallbackMethod = "fallbackCheckBlock")
     @CircuitBreaker(name = "checkBlockCircuitBreaker", fallbackMethod = "fallbackCheckBlock")
     public boolean isBlocked(BlockCheckRequestDto checkRequest) {
-        HttpEntity<BlockCheckRequestDto> entity = new HttpEntity<>(checkRequest);
+        MDC.put("event", "block_check_attempt");
+        MDC.put("operation_type", checkRequest.getOperationType());
+        MDC.put("user_id", checkRequest.getUserId());
+        MDC.put("amount", checkRequest.getAmount().toPlainString());
+        try {
+            HttpEntity<BlockCheckRequestDto> entity = new HttpEntity<>(checkRequest);
 
-        ResponseEntity<BlockCheckResponseDto> response = restTemplate.exchange(blockerServiceUrl, HttpMethod.POST, entity, BlockCheckResponseDto.class);
 
-        return response.getBody() != null && response.getBody().isBlocked();
+            ResponseEntity<BlockCheckResponseDto> response = restTemplate.exchange(blockerServiceUrl, HttpMethod.POST, entity, BlockCheckResponseDto.class);
+
+            boolean blocked = response.getBody() != null && response.getBody().isBlocked();
+            MDC.put("event", blocked ? "block_check_blocked" : "block_check_allowed");
+            log.info("Проверка блокировок: {}", blocked ? "BLOCKED" : "ALLOWED");
+            return blocked;
+        } catch (Exception e) {
+            MDC.put("event", "block_check_error");
+            log.error("Ошибка при проверке в blocker-service", e);
+            throw e;
+        } finally {
+            MDC.remove("event");
+        }
     }
 
     public boolean fallbackCheckBlock(BlockCheckRequestDto checkRequest, Throwable ex) {
@@ -45,7 +64,7 @@ public class BlockerClient {
                 .register(meterRegistry)
                 .increment();
 
-        System.out.println("Fallback triggered for request: " + checkRequest + " " + ex.getMessage());
+        log.error("Fallback triggered for request: " + checkRequest + " " + ex.getMessage());
         return true;
     }
 

@@ -1,6 +1,7 @@
 package ru.practicum.java.cashservice.client;
 
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.contract.stubrunner.spring.AutoConfigureStubRunner;
 import org.springframework.cloud.contract.stubrunner.spring.StubRunnerProperties;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import ru.practicum.java.cashservice.config.NoAuthRestTemplateTestConfig;
 import ru.practicum.java.cashservice.dto.BlockCheckRequestDto;
@@ -27,6 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         "blocker-service.url=http://localhost:8081/check"
 })
 class BlockerClientContractTest {
+
+    @MockitoBean
+    private MeterRegistry meterRegistry;
 
     @Autowired
     private BlockerClient blockerClient;

@@ -75,8 +75,13 @@ management:
 
 logging:
   level:
-    org.springframework.security: DEBUG
-    io.github.resilience4j.retry: DEBUG
+    root: info
+
+app:
+  logs:
+    topic: bank-logs
+    version: 1.0.0
+    env: local
 
 resilience4j:
   circuitbreaker:
