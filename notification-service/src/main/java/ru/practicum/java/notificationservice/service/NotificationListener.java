@@ -1,5 +1,6 @@
 package ru.practicum.java.notificationservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -14,6 +15,11 @@ public class NotificationListener {
 
     private final NotificationService notificationService;
 
+    @Observed(
+            name = "notifications.consume",
+            contextualName = "kafka-consume-notification",
+            lowCardinalityKeyValues = {"app", "notification-service", "topic", "notifications"}
+    )
     @KafkaListener(topics = "notifications", groupId = "notification-service")
     public void onMessage(final NotificationRequest notification, Acknowledgment ack) {
         try {

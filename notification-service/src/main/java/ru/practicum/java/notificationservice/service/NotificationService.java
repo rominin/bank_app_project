@@ -1,5 +1,6 @@
 package ru.practicum.java.notificationservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,11 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
 
+    @Observed(
+            name = "notifications.save",
+            contextualName = "db-save-notification",
+            lowCardinalityKeyValues = {"app", "notification-service"}
+    )
     public void sendNotification(NotificationRequest request) {
         Notification notification = Notification.builder()
                 .userName(request.getUserName())
