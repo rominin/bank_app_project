@@ -5,6 +5,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import ru.practicum.java.exchangegeneratorservice.config.CurrencyProperties;
@@ -21,6 +23,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RateGenerationService {
 
     private final CurrencyProperties properties;
@@ -45,14 +48,21 @@ public class RateGenerationService {
             lowCardinalityKeyValues = {"component", "exchange-generator"})
     @Scheduled(fixedRate = 10000)
     public void generateRates() {
-        List<String> currencies = properties.getPairs();
-        Map<String, CurrencyProperties.Range> rangeMap = properties.getRange();
-        Instant now = Instant.now();
+        MDC.put("event", "rates_generate_tick");
+        try {
+            List<String> currencies = properties.getPairs();
 
-        Map<String, BigDecimal> currencyToRub = new HashMap<>();
+            Map<String, CurrencyProperties.Range> rangeMap = properties.getRange();
+            Instant now = Instant.now();
 
-        generateRubPairs(currencies, rangeMap, currencyToRub, now);
-        generateCrossPairs(currencies, currencyToRub, now);
+            Map<String, BigDecimal> currencyToRub = new HashMap<>();
+
+            generateRubPairs(currencies, rangeMap, currencyToRub, now);
+            generateCrossPairs(currencies, currencyToRub, now);
+            log.info("Генерация курса завершена: {} базовых валют", currencies.size());
+        } finally {
+            MDC.clear();
+        }
     }
 
     private void generateRubPairs(List<String> currencies, Map<String, CurrencyProperties.Range> rangeMap, Map<String, BigDecimal> currencyToRub, Instant now) {
@@ -87,16 +97,30 @@ public class RateGenerationService {
     }
 
     private void send(String from, String to, BigDecimal rate, Instant timestamp) {
-        CurrencyRateDto dto = CurrencyRateDto.builder()
-                .from(from)
-                .to(to)
-                .rate(rate)
-                .timestamp(timestamp)
-                .build();
+        MDC.put("event", "rate_generated");
+        MDC.put("from", from);
+        MDC.put("to", to);
+        MDC.put("rate", rate.toPlainString());
 
-        markGenerated(from, to, timestamp);
+        try {
+            CurrencyRateDto dto = CurrencyRateDto.builder()
+                    .from(from)
+                    .to(to)
+                    .rate(rate)
+                    .timestamp(timestamp)
+                    .build();
 
-        rateGeneratorProducer.publish(dto);
+
+            markGenerated(from, to, timestamp);
+            log.info("Сгенерирован курс {}→{} = {}", from, to, rate);
+
+            rateGeneratorProducer.publish(dto);
+        } finally {
+            MDC.remove("event");
+            MDC.remove("from");
+            MDC.remove("to");
+            MDC.remove("rate");
+        }
     }
 
     private double getRandom(double min, double max) {

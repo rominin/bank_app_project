@@ -1,5 +1,6 @@
 package ru.practicum.java.exchangegeneratorservice.service;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,8 @@ class RateGeneratorProducerUnitTest {
 
     @MockitoBean
     KafkaTemplate<String, CurrencyRateDto> kafkaTemplate;
+    @MockitoBean
+    MeterRegistry meterRegistry;
 
     @Autowired
     RateGeneratorProducer producer;
@@ -37,7 +40,7 @@ class RateGeneratorProducerUnitTest {
         producer.publish(dto);
 
         ArgumentCaptor<String> topicCap = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<String> keyCap   = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> keyCap = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<CurrencyRateDto> valueCap = ArgumentCaptor.forClass(CurrencyRateDto.class);
 
         verify(kafkaTemplate).send(topicCap.capture(), keyCap.capture(), valueCap.capture());

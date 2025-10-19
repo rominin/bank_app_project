@@ -62,3 +62,13 @@ currency:
     USD: {min: 80, max: 90}
     EUR: {min: 85, max: 100}
     CNY: {min: 11, max: 11.5}
+
+logging:
+  level:
+    root: info
+
+app:
+  logs:
+    topic: bank-logs
+    version: 1.0.0
+    env: local
