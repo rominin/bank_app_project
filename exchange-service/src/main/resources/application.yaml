@@ -81,4 +81,10 @@ management:
       endpoint: ${MANAGEMENT_ZIPKIN_TRACING_ENDPOINT:http://localhost:9411/api/v2/spans}
 logging:
   level:
-    org.springframework.security: DEBUG
+    root: INFO
+
+app:
+  logs:
+    topic: bank-logs
+    version: 1.0.0
+    env: local

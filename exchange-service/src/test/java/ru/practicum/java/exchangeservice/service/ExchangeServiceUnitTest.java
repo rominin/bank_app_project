@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ru.practicum.java.exchangeservice.dto.CurrencyRateDto;
+import ru.practicum.java.exchangeservice.metrics.RatesMetrics;
 import ru.practicum.java.exchangeservice.model.ExchangeRate;
 import ru.practicum.java.exchangeservice.repo.ExchangeRateRepository;
 
@@ -22,6 +23,8 @@ public class ExchangeServiceUnitTest {
 
     @MockitoBean
     private ExchangeRateRepository repository;
+    @MockitoBean
+    private RatesMetrics metrics;
 
     @Autowired
     private ExchangeService exchangeService;

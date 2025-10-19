@@ -42,7 +42,10 @@ public class ExchangeController {
         log.info("Получен запрос на курс: {} → {}", from, to);
         return service.getRate(from, to)
                 .map(rate -> ResponseEntity.ok(new ExchangeRateResponseDto(rate)))
-                .orElse(ResponseEntity.notFound().build());
+                .orElseGet(() -> {
+                    log.warn("Курс не найден: {} → {}", from, to);
+                    return ResponseEntity.notFound().build();
+                });
     }
 
 }
