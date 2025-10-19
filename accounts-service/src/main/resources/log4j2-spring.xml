@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN" monitorInterval="60">
+    <Properties>
+        <Property name="app.name">${spring:spring.application.name:-app}</Property>
+        <Property name="kafka.bootstrap.servers">${spring:spring.kafka.bootstrap-servers:-localhost:9092}</Property>
+        <Property name="app.env">${spring:app.logs.env:-local}</Property>
+        <Property name="app.version">${spring:app.logs.version:-dev}</Property>
+        <Property name="kafka.topic">${spring:app.logs.topic:-bank-logs}</Property>
+    </Properties>
+
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d{HH:mm:ss.SSS} %-5level [%t] %logger{36} %X{traceId} %X{spanId} - %msg%n"/>
+        </Console>
+
+        <Kafka name="Kafka" topic="${kafka.topic}">
+            <JsonLayout
+                    eventEol="true"
+                    compact="true"
+                    stacktraceAsString="true"
+                    includeStacktrace="true"
+                    includeTimeMillis="true"
+                    includeThreadContext="true"
+                    properties="true"
+                    complete="false">
+                <KeyValuePair key="app" value="${app.name}"/>
+                <KeyValuePair key="env" value="${app.env}"/>
+                <KeyValuePair key="version" value="${app.version}"/>
+            </JsonLayout>
+            <Property name="bootstrap.servers">${kafka.bootstrap.servers}</Property>
+        </Kafka>
+    </Appenders>
+
+    <Loggers>
+        <Logger name="org.apache.kafka" level="WARN"/>
+        <Logger name="org.apache.http" level="WARN"/>
+        <Logger name="org.springframework" level="INFO"/>
+
+        <Root level="INFO">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="Kafka"/>
+        </Root>
+    </Loggers>
+</Configuration>

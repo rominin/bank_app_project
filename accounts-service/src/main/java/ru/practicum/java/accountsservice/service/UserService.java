@@ -2,6 +2,8 @@ package ru.practicum.java.accountsservice.service;
 
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -9,6 +11,7 @@ import org.springframework.stereotype.Service;
 import ru.practicum.java.accountsservice.dto.LoginRequestDto;
 import ru.practicum.java.accountsservice.dto.UserRegistrationDto;
 import ru.practicum.java.accountsservice.entity.User;
+import ru.practicum.java.accountsservice.logging.LogContext;
 import ru.practicum.java.accountsservice.metrics.LoginMetrics;
 import ru.practicum.java.accountsservice.repository.UserRepository;
 import ru.practicum.java.accountsservice.security.JwtUtil;
@@ -19,6 +22,7 @@ import java.time.Period;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserService {
 
     private final UserRepository userRepository;
@@ -60,21 +64,36 @@ public class UserService {
     public String authenticateUser(LoginRequestDto dto) {
         String userName = dto.getUsername();
 
-        User user;
-        try {
-            user = getByUsername(userName);
-        } catch (UsernameNotFoundException e) {
-            loginMetrics.incLoginFailure(userName, "user_not_found");
-            throw e;
-        }
+        try (LogContext logContext = LogContext.of(
+                "event", "auth_login",
+                "username", userName
+        )) {
+            log.info("Попытка логина");
+            User user;
+            try {
+                user = getByUsername(userName);
+            } catch (UsernameNotFoundException e) {
+                MDC.put("result", "failed");
+                MDC.put("reason", "user_not_found");
+                log.warn("Логин отклонён: пользователь не найден");
+                loginMetrics.incLoginFailure(userName, "user_not_found");
+                throw e;
+            }
 
-        if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
-            loginMetrics.incLoginFailure(userName, "bad_credentials");
-            throw new BadCredentialsException("Invalid password");
-        }
+            if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
+                MDC.put("result", "failed");
+                MDC.put("reason", "bad_credentials");
+                log.warn("Логин отклонён: неверные учётные данные");
+                loginMetrics.incLoginFailure(userName, "bad_credentials");
+                throw new BadCredentialsException("Invalid password");
+            }
 
-        loginMetrics.incLoginSuccess(userName);
-        return jwtUtil.generateToken(user.getUsername());
+            String token = jwtUtil.generateToken(user.getUsername());
+            MDC.put("result", "success");
+            log.info("Логин успешен");
+            loginMetrics.incLoginSuccess(userName);
+            return token;
+        }
     }
 
     @Observed(name = "auth.get-by-username", contextualName = "load-user",

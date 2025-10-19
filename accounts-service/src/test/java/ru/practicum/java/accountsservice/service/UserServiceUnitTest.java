@@ -11,6 +11,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ru.practicum.java.accountsservice.dto.LoginRequestDto;
 import ru.practicum.java.accountsservice.dto.UserRegistrationDto;
 import ru.practicum.java.accountsservice.entity.User;
+import ru.practicum.java.accountsservice.metrics.LoginMetrics;
 import ru.practicum.java.accountsservice.repository.UserRepository;
 import ru.practicum.java.accountsservice.security.JwtUtil;
 
@@ -30,6 +31,8 @@ public class UserServiceUnitTest {
     private PasswordEncoder passwordEncoder;
     @MockitoBean
     private JwtUtil jwtUtil;
+    @MockitoBean
+    private LoginMetrics loginMetrics;
 
     @Autowired
     private UserService userService;
