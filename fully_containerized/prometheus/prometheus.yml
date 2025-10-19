@@ -1,0 +1,42 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+  scrape_timeout: 8s
+  external_labels:
+    env: local
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['localhost:9093']
+
+scrape_configs:
+  - job_name: 'bank-app-services'
+    metrics_path: /actuator/prometheus
+    scheme: http
+    static_configs:
+      - targets:
+          - localhost:8081  # accounts-service
+          - localhost:8082  # blocker-service
+          - localhost:8083  # cash-service
+          - localhost:8084  # exchange-generator-service
+          - localhost:8085  # exchange-service
+          - localhost:8086  # front-ui
+          - localhost:8087  # notification-service
+          - localhost:8088  # transfer-service
+
+  - job_name: 'zipkin'
+    metrics_path: /prometheus
+    static_configs:
+      - targets: ['localhost:9411']
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: [ 'localhost:9090' ]
+
+  - job_name: 'alertmanager'
+    static_configs:
+      - targets: [ 'localhost:9093' ]
