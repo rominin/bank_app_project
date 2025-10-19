@@ -1,5 +1,6 @@
 package ru.practicum.java.accountsservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -23,6 +24,8 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
 
+    @Observed(name = "auth.register", contextualName = "register-user",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public void registerUser(UserRegistrationDto dto) {
         if (userRepository.existsByUsername(dto.getUsername())) {
             throw new IllegalArgumentException("Username already taken");
@@ -50,6 +53,8 @@ public class UserService {
         userRepository.save(user);
     }
 
+    @Observed(name = "auth.login", contextualName = "authenticate",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public String authenticateUser(LoginRequestDto dto) {
         User user = getByUsername(dto.getUsername());
 
@@ -60,6 +65,8 @@ public class UserService {
         return jwtUtil.generateToken(user.getUsername());
     }
 
+    @Observed(name = "auth.get-by-username", contextualName = "load-user",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public User getByUsername(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));

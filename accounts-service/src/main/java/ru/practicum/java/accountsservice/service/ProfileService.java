@@ -1,5 +1,6 @@
 package ru.practicum.java.accountsservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -24,11 +25,15 @@ public class ProfileService {
     private final PasswordEncoder passwordEncoder;
     private final NotificationProducer notificationProducer;
 
+    @Observed(name = "profile.get", contextualName = "get-profile",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public User getUserProfile(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
+    @Observed(name = "profile.update", contextualName = "update-profile",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public void updateProfile(User user, UserRegistrationDto dto) {
         user.setFirstName(dto.getFirstName());
         user.setLastName(dto.getLastName());
@@ -45,6 +50,8 @@ public class ProfileService {
         );
     }
 
+    @Observed(name = "profile.change-password", contextualName = "change-password",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public void changePassword(User user, String newPassword) {
         if (newPassword == null || newPassword.trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password cannot be empty");
@@ -61,6 +68,8 @@ public class ProfileService {
         );
     }
 
+    @Observed(name = "profile.delete", contextualName = "delete-profile",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public void deleteProfile(User user) {
         boolean hasNonZeroBalance = userAccountRepository.existsByUserAndBalanceGreaterThan(user, BigDecimal.ZERO);
         if (hasNonZeroBalance) {

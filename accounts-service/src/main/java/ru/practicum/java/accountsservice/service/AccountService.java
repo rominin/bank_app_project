@@ -1,5 +1,6 @@
 package ru.practicum.java.accountsservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,16 +25,22 @@ public class AccountService {
     private final ProfileService profileService;
     private final UserService userService;
 
+    @Observed(name = "accounts.get", contextualName = "get-accounts",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public List<UserAccount> getAccounts(Long userId) {
         User user = profileService.getUserProfile(userId);
         return userAccountRepository.findAllByUser(user);
     }
 
+    @Observed(name = "accounts.get-by-username", contextualName = "get-accounts-by-username",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public List<UserAccount> getAccountsByUsername(String username) {
         User user = userService.getByUsername(username);
         return userAccountRepository.findAllByUser(user);
     }
 
+    @Observed(name = "accounts.add", contextualName = "add-account",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public void addAccount(Long userId, Currency currency) {
         User user = profileService.getUserProfile(userId);
         if (userAccountRepository.findByUserAndCurrency(user, currency).isPresent()) {
@@ -53,6 +60,8 @@ public class AccountService {
         );
     }
 
+    @Observed(name = "accounts.delete", contextualName = "delete-account",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public void deleteAccountByCurrency(Long userId, Currency currency) {
         User user = profileService.getUserProfile(userId);
         var account = userAccountRepository.findByUserAndCurrency(user, currency)
@@ -70,6 +79,8 @@ public class AccountService {
         );
     }
 
+    @Observed(name = "accounts.update-balance", contextualName = "update-balance",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public void updateBalance(Long accountId, UpdateBalanceRequest dto) {
         UserAccount account = userAccountRepository.findById(accountId)
                 .orElseThrow(() -> new IllegalArgumentException("Account not found"));
@@ -94,6 +105,8 @@ public class AccountService {
         userAccountRepository.save(account);
     }
 
+    @Observed(name = "accounts.edit", contextualName = "edit-account",
+            lowCardinalityKeyValues = {"component", "accounts-service"})
     public void editAccount(Long accountId, Long userId, Currency currency) {
         UserAccount account = userAccountRepository.findById(accountId)
                 .orElseThrow(() -> new IllegalArgumentException("Account not found"));
