@@ -1,5 +1,6 @@
 package ru.practicum.java.exchangeservice.controller;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -17,12 +18,22 @@ public class ExchangeController {
 
     private final ExchangeService service;
 
+    @Observed(
+            name = "exchange.http.get-rates",
+            contextualName = "get-rates",
+            lowCardinalityKeyValues = {"app", "exchange-service"}
+    )
     @GetMapping("/rates")
     public ResponseEntity<List<ExchangeRate>> getRates(@RequestParam(name = "base", defaultValue = "RUB") String base) {
         log.info("Получен запрос на все курсы от: {}", base);
         return ResponseEntity.ok(service.getRates(base));
     }
 
+    @Observed(
+            name = "exchange.http.get-rate",
+            contextualName = "get-rate",
+            lowCardinalityKeyValues = {"app", "exchange-service"}
+    )
     @GetMapping("/rate")
     public ResponseEntity<ExchangeRateResponseDto> getRate(
             @RequestParam(name = "from") String from,

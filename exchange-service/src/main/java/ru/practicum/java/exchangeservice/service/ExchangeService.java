@@ -1,5 +1,6 @@
 package ru.practicum.java.exchangeservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,11 @@ public class ExchangeService {
                 .map(ExchangeRate::getRate);
     }
 
+    @Observed(
+            name = "rates.save",
+            contextualName = "save-rate",
+            lowCardinalityKeyValues = {"component", "exchange"}
+    )
     public void save(CurrencyRateDto dto) {
         ExchangeRate rate = ExchangeRate.builder()
                 .from(dto.getFrom())
