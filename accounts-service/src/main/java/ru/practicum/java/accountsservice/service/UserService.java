@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import ru.practicum.java.accountsservice.dto.LoginRequestDto;
 import ru.practicum.java.accountsservice.dto.UserRegistrationDto;
 import ru.practicum.java.accountsservice.entity.User;
+import ru.practicum.java.accountsservice.metrics.LoginMetrics;
 import ru.practicum.java.accountsservice.repository.UserRepository;
 import ru.practicum.java.accountsservice.security.JwtUtil;
 
@@ -23,6 +24,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final LoginMetrics loginMetrics;
 
     @Observed(name = "auth.register", contextualName = "register-user",
             lowCardinalityKeyValues = {"component", "accounts-service"})
@@ -56,12 +58,22 @@ public class UserService {
     @Observed(name = "auth.login", contextualName = "authenticate",
             lowCardinalityKeyValues = {"component", "accounts-service"})
     public String authenticateUser(LoginRequestDto dto) {
-        User user = getByUsername(dto.getUsername());
+        String userName = dto.getUsername();
+
+        User user;
+        try {
+            user = getByUsername(userName);
+        } catch (UsernameNotFoundException e) {
+            loginMetrics.incLoginFailure(userName, "user_not_found");
+            throw e;
+        }
 
         if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
+            loginMetrics.incLoginFailure(userName, "bad_credentials");
             throw new BadCredentialsException("Invalid password");
         }
 
+        loginMetrics.incLoginSuccess(userName);
         return jwtUtil.generateToken(user.getUsername());
     }
 

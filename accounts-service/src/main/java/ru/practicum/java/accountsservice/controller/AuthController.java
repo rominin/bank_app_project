@@ -1,5 +1,6 @@
 package ru.practicum.java.accountsservice.controller;
 
+import io.micrometer.core.annotation.Timed;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,12 +21,14 @@ public class AuthController {
 
     private final UserService userService;
 
+    @Timed(value = "http_auth_register", histogram = true)
     @PostMapping("/register")
     public ResponseEntity<Void> register(@RequestBody @Valid UserRegistrationDto dto) {
         userService.registerUser(dto);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
+    @Timed(value = "http_auth_login", histogram = true)
     @PostMapping("/login")
     public ResponseEntity<AuthResponseDto> login(@RequestBody @Valid LoginRequestDto dto) {
         String token = userService.authenticateUser(dto);
