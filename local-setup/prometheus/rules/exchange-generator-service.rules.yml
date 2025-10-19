@@ -1,0 +1,39 @@
+groups:
+  - name: exchange-generator-service.rules
+    rules:
+
+      - alert: ExchangeGeneratorNoUpdates
+        expr: |
+          (time() - rates_last_update_seconds{application="exchange-generator-service"}) > 60
+        for: 1m
+        labels:
+          severity: warning
+          service: exchange-generator-service
+        annotations:
+          summary: "Нет обновлений курсов"
+          description: "Пара {{ $labels.from }}→{{ $labels.to }} не обновлялась > 60с."
+
+      - alert: ExchangeGeneratorPublishErrors
+        expr: |
+          increase(rates_publish_errors_total{application="exchange-generator-service"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: exchange-generator-service
+        annotations:
+          summary: "Ошибки публикации курсов"
+          description: "Обнаружены ошибки отправки в Kafka за последние 5 минут."
+
+      - alert: ExchangeGeneratorHighHeapUsage
+        expr: |
+          (sum(jvm_memory_used_bytes{application="exchange-generator-service",area="heap"})
+           /
+           sum(jvm_memory_max_bytes{application="exchange-generator-service",area="heap"})
+          ) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          service: exchange-generator-service
+        annotations:
+          summary: "Высокая загрузка heap"
+          description: "Heap usage > 85% в течение 10 минут."

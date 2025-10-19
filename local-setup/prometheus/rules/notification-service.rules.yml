@@ -1,0 +1,36 @@
+groups:
+  - name: notification-service.rules
+    rules:
+
+      - alert: NotificationSendFailures
+        expr: increase(notification_send_failed_total{application="notification-service"}[5m]) > 0
+        for: 2m
+        labels:
+          severity: warning
+          service: notification-service
+        annotations:
+          summary: "Сбои отправки уведомлений"
+          description: "За последние 5 минут были ошибки отправки (см. userName в лейблах)."
+
+      - alert: NotificationHighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(notifications_consume_seconds_bucket{application="notification-service"}[10m]))
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          service: notification-service
+        annotations:
+          summary: "Высокая задержка обработки уведомлений (p95)"
+          description: "p95 времени обработки сообщений > 500ms в течение 10 минут."
+
+      - alert: NotificationConsumerLagHigh
+        expr: max(kafka_consumer_records_lag_max{application="notification-service"}) > 1000
+        for: 10m
+        labels:
+          severity: warning
+          service: notification-service
+        annotations:
+          summary: "Высокий лаг консюмера уведомлений"
+          description: "Максимальный лаг консюмера > 1000 сообщений 10 минут."
