@@ -25,6 +25,8 @@ spring:
           keycloak:
             token-uri: ${SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI:http://localhost:8080/realms/bank-app/protocol/openid-connect/token}
 
+  kafka:
+    bootstrap-servers: localhost:9092
 
 security:
   jwt:
@@ -64,7 +66,13 @@ management:
       endpoint: ${MANAGEMENT_ZIPKIN_TRACING_ENDPOINT:http://localhost:9411/api/v2/spans}
 logging:
   level:
-    org.springframework.cloud.consul: DEBUG
+    root: info
+
+app:
+  logs:
+    topic: bank-logs
+    version: 1.0.0
+    env: local
 
 resilience4j:
   circuitbreaker:

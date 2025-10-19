@@ -5,6 +5,8 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -31,6 +33,7 @@ import java.util.stream.Collectors;
 @Controller
 @RequestMapping("/home")
 @RequiredArgsConstructor
+@Slf4j
 public class HomeController {
 
     private final AccountAndProfileService accountAndProfileService;
@@ -43,6 +46,11 @@ public class HomeController {
     public String home(@RequestParam(required = false, name = "recipientUsername") String recipientUsername,
                        @RequestParam(required = false, name = "fromAccountId") Long fromAccountId,
                        HttpServletRequest request, Model model) {
+        MDC.put("event", "ui_home_open");
+        MDC.put("page", "home");
+        log.info("Открыт домашний экран");
+        MDC.clear();
+
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
@@ -95,8 +103,11 @@ public class HomeController {
 
     @PostMapping("/deleteProfile")
     public String deleteProfile(HttpServletRequest request, HttpServletResponse response, RedirectAttributes redirectAttributes) {
+        MDC.put("event", "ui_profile_delete");
+        MDC.put("action", "delete_profile");
         try {
             accountAndProfileService.deleteProfile(request);
+            log.info("Профиль удалён");
 
             Cookie cookie = new Cookie("JWT", null);
             cookie.setHttpOnly(true);
@@ -108,17 +119,24 @@ public class HomeController {
 
             return "redirect:/login?logout";
         } catch (HttpClientErrorException ex) {
+            MDC.put("result", "failure");
+            log.warn("Удаление профиля отклонено: {}", ex.getStatusCode());
             if (ex.getStatusCode() == HttpStatus.BAD_REQUEST) {
                 redirectAttributes.addFlashAttribute("deleteError", "Невозможно удалить профиль: есть ненулевые счета.");
                 return "redirect:/home";
             } else {
                 throw ex;
             }
+        } finally {
+            MDC.clear();
         }
     }
 
     @PostMapping("/change-password")
     public String changePassword(@RequestParam(name = "newPassword") String newPassword, HttpServletRequest request, HttpServletResponse response, RedirectAttributes redirectAttributes) {
+        MDC.put("event", "ui_profile_change_password");
+        MDC.put("action", "change_password");
+
         if (newPassword == null || newPassword.isEmpty()) {
             redirectAttributes.addAttribute("passwordError", "Password cannot be empty.");
             return "redirect:/home";
@@ -127,8 +145,13 @@ public class HomeController {
         try {
             accountAndProfileService.changePassword(newPassword, request);
             redirectAttributes.addAttribute("passwordSuccess", "Password has been changed.");
+            log.info("Пароль изменён");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("passwordError", e.getMessage());
+            MDC.put("result", "failure");
+            log.warn("Ошибка смены пароля: {}", e.getMessage());
+        } finally {
+            MDC.clear();
         }
 
         return "redirect:/home";
@@ -141,6 +164,8 @@ public class HomeController {
                                 @RequestParam("birthDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate birthDate,
                                 HttpServletRequest request,
                                 RedirectAttributes redirectAttributes) {
+        MDC.put("event", "ui_profile_update");
+        MDC.put("action", "update_profile");
 
         if (ChronoUnit.YEARS.between(birthDate, LocalDate.now()) < 18) {
             redirectAttributes.addFlashAttribute("updateProfileError", "Возраст должен быть больше 18 лет.");
@@ -150,8 +175,13 @@ public class HomeController {
         try {
             accountAndProfileService.updateProfile(new UserUpdateDto("null", "null", firstName, lastName, email, birthDate), request);
             redirectAttributes.addFlashAttribute("updateProfileSuccess", true);
+            log.info("Профиль обновлён");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("updateProfileError", "Ошибка при обновлении профиля.");
+            MDC.put("result", "failure");
+            log.warn("Ошибка обновления профиля");
+        } finally {
+            MDC.clear();
         }
 
         return "redirect:/home";
@@ -161,10 +191,18 @@ public class HomeController {
     public String deleteAccount(@RequestParam("userId") Long userId,
                                 @RequestParam("currency") String currency,
                                 RedirectAttributes redirectAttributes) {
+        MDC.put("event", "ui_account_delete");
+        MDC.put("action", "delete_account");
+        MDC.put("user_id", String.valueOf(userId));
+        MDC.put("currency", currency);
         try {
             accountAndProfileService.deleteAccount(userId, currency);
+            log.info("Счёт удалён");
             return "redirect:/home";
         } catch (HttpClientErrorException ex) {
+            MDC.put("result", "failure");
+            log.warn("Ошибка удаления счёта: {}", ex.getMessage());
+
             if (ex.getStatusCode() == HttpStatus.BAD_REQUEST) {
                 redirectAttributes.addFlashAttribute("deleteAccountError", "Не удалось удалить счёт: баланс ненулевой");
                 return "redirect:/home";
@@ -173,6 +211,8 @@ public class HomeController {
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("deleteAccountError", e.getMessage());
             return "redirect:/home";
+        } finally {
+            MDC.clear();
         }
     }
 
@@ -180,8 +220,13 @@ public class HomeController {
     public String addAccount(@RequestParam("userId") Long userId,
                              @RequestParam("currency") String currency,
                              RedirectAttributes redirectAttributes) {
+        MDC.put("event", "ui_account_add");
+        MDC.put("action", "add_account");
+        MDC.put("user_id", String.valueOf(userId));
+        MDC.put("currency", currency);
         try {
             accountAndProfileService.addAccount(userId, currency);
+            log.info("Счёт добавлен");
             return "redirect:/home";
         } catch (HttpClientErrorException ex) {
             if (ex.getStatusCode() == HttpStatus.BAD_REQUEST) {
@@ -190,8 +235,12 @@ public class HomeController {
             } else
                 throw ex;
         } catch (Exception e) {
+            MDC.put("result", "failure");
+            log.warn("Ошибка добавления счёта: {}", e.getMessage());
             redirectAttributes.addFlashAttribute("addAccountError", e.getMessage());
             return "redirect:/home";
+        } finally {
+            MDC.clear();
         }
     }
 
@@ -200,8 +249,14 @@ public class HomeController {
                               @RequestParam("accountId") Long accountId,
                               @RequestParam("currency") String currency,
                               RedirectAttributes redirectAttributes) {
+        MDC.put("event", "ui_account_edit");
+        MDC.put("action", "edit_account");
+        MDC.put("user_id", String.valueOf(userId));
+        MDC.put("account_id", String.valueOf(accountId));
+        MDC.put("currency", currency);
         try {
             accountAndProfileService.updateAccountCurrency(accountId, userId, currency);
+            log.info("Счёт обновлён");
             return "redirect:/home";
         } catch (HttpClientErrorException ex) {
             if (ex.getStatusCode() == HttpStatus.BAD_REQUEST) {
@@ -210,8 +265,12 @@ public class HomeController {
             } else
                 throw ex;
         } catch (Exception e) {
+            MDC.put("result", "failure");
+            log.warn("Ошибка изменения счёта: {}", e.getMessage());
             redirectAttributes.addFlashAttribute("editAccountError", e.getMessage());
             return "redirect:/home";
+        } finally {
+            MDC.clear();
         }
     }
 
@@ -222,6 +281,10 @@ public class HomeController {
             @RequestParam("operationType") String operationType,
             RedirectAttributes redirectAttributes
     ) {
+        MDC.put("event", "ui_cash");
+        MDC.put("action", "cash_operation");
+        MDC.put("account_id", String.valueOf(accountId));
+        MDC.put("operation_type", operationType);
         try {
             OperationRequestDto dto = OperationRequestDto.builder()
                     .accountId(accountId)
@@ -229,14 +292,19 @@ public class HomeController {
                     .operationType(operationType)
                     .build();
 
+            log.info("Кэш-операция отправлена");
             cashService.processOperation(dto);
 
             redirectAttributes.addFlashAttribute("cashSuccess", operationType.equals("DEPOSIT")
                     ? "Средства успешно внесены"
                     : "Средства успешно сняты");
         } catch (HttpClientErrorException e) {
+            MDC.put("result", "failure");
+            log.warn("Кэш-операция отклонена: {}", e.getStatusCode());
             redirectAttributes.addFlashAttribute("cashError", e.getStatusCode() == HttpStatus.BAD_REQUEST
                     ? "Недостаточно средств для снятия" : "Ошибка при выполнении операции");
+        } finally {
+            MDC.clear();
         }
 
         return "redirect:/home";
@@ -246,9 +314,14 @@ public class HomeController {
     public String selfTransfer(@ModelAttribute TransferRequestDto request,
                                RedirectAttributes redirectAttributes) {
         String fromUser = currentUsername();
+        MDC.put("event", "ui_transfer");
+        MDC.put("action", "transfer_self");
+        MDC.put("from_account_id", String.valueOf(request.getFromAccountId()));
+        MDC.put("to_account_id", String.valueOf(request.getToAccountId()));
         try {
             transferService.transfer(request);
             redirectAttributes.addFlashAttribute("selfTransferSuccess", "Перевод выполнен успешно!");
+            log.info("Перевод (self) отправлен");
         } catch (HttpClientErrorException.BadRequest e) {
             redirectAttributes.addFlashAttribute("selfTransferError", "Ошибка: " + e.getResponseBodyAsString());
             registry.counter("ui_transfer_failed_total",
@@ -258,6 +331,8 @@ public class HomeController {
                     "toAccountId", String.valueOf(request.getToAccountId())
             ).increment();
         } catch (Exception e) {
+            MDC.put("result", "failure");
+            log.warn("Перевод (self) отклонён: {}", e.getMessage());
             registry.counter("ui_transfer_failed_total",
                     "kind", "self",
                     "fromUser", fromUser != null ? fromUser : "anonymous",
@@ -265,6 +340,8 @@ public class HomeController {
                     "toAccountId", String.valueOf(request.getToAccountId())
             ).increment();
             redirectAttributes.addFlashAttribute("selfTransferError", "Непредвиденная ошибка: " + e.getMessage());
+        } finally {
+            MDC.clear();
         }
         return "redirect:/home";
     }
@@ -275,9 +352,14 @@ public class HomeController {
                                  @RequestParam("amount") BigDecimal amount,
                                  RedirectAttributes redirectAttributes) {
         String fromUser = currentUsername();
+        MDC.put("event", "ui_transfer");
+        MDC.put("action", "transfer_to_user");
+        MDC.put("from_account_id", String.valueOf(fromAccountId));
+        MDC.put("to_account_id", String.valueOf(toAccountId));
         try {
             transferService.transfer(new TransferRequestDto(fromAccountId, toAccountId, amount));
             redirectAttributes.addFlashAttribute("transferToUserSuccess", "Перевод успешно выполнен!");
+            log.info("Перевод (to user) отправлен");
         } catch (HttpClientErrorException.BadRequest e) {
             registry.counter("ui_transfer_failed_total",
                     "kind", "toUser",
@@ -287,6 +369,8 @@ public class HomeController {
             ).increment();
             redirectAttributes.addFlashAttribute("transferToUserError", "Ошибка: " + e.getResponseBodyAsString());
         } catch (Exception e) {
+            MDC.put("result", "failure");
+            log.warn("Перевод (to user) отклонён: {}", e.getMessage());
             registry.counter("ui_transfer_failed_total",
                     "kind", "toUser",
                     "fromUser", fromUser != null ? fromUser : "anonymous",
@@ -294,6 +378,8 @@ public class HomeController {
                     "toAccountId", String.valueOf(toAccountId)
             ).increment();
             redirectAttributes.addFlashAttribute("transferToUserError", "Непредвиденная ошибка: " + e.getMessage());
+        } finally {
+            MDC.clear();
         }
         return "redirect:/home";
     }

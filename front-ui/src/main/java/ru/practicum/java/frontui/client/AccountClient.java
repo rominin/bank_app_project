@@ -6,6 +6,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
@@ -42,16 +43,24 @@ public class AccountClient {
     @Retry(name = "userInfoRetry", fallbackMethod = "fallbackGetUserInfo")
     @CircuitBreaker(name = "userInfoCircuitBreaker", fallbackMethod = "fallbackGetUserInfo")
     public UserDto getUserInfo(HttpServletRequest request) {
-        String token = extractJwtFromCookie(request);
-        HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(token);
-        HttpEntity<Void> entity = new HttpEntity<>(headers);
-        return restTemplate.exchange(
-                accountServiceProfileUrl,
-                HttpMethod.GET,
-                entity,
-                UserDto.class
-        ).getBody();
+        MDC.put("event", "ui_call_accounts");
+        MDC.put("action", "get_user_info");
+        try {
+            String token = extractJwtFromCookie(request);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(token);
+            HttpEntity<Void> entity = new HttpEntity<>(headers);
+            UserDto userDto = restTemplate.exchange(
+                    accountServiceProfileUrl,
+                    HttpMethod.GET,
+                    entity,
+                    UserDto.class
+            ).getBody();
+            log.info("Профиль получен");
+            return userDto;
+        } finally {
+            MDC.clear();
+        }
     }
 
     public UserDto fallbackGetUserInfo(HttpServletRequest request, Throwable ex) {
@@ -59,6 +68,7 @@ public class AccountClient {
         return null;
     }
 
+    // todo add more logs and/or log events to this and other clients
     @Retry(name = "accountsRetry", fallbackMethod = "fallbackGetAccounts")
     @CircuitBreaker(name = "accountsCircuitBreaker", fallbackMethod = "fallbackGetAccounts")
     public List<UserAccountDto> getAccounts(Long userId) {
@@ -226,7 +236,8 @@ public class AccountClient {
                 accountServiceAccountUrl + "/byUsername/" + username,
                 HttpMethod.GET,
                 entity,
-                new ParameterizedTypeReference<List<UserAccountDto>>() {}
+                new ParameterizedTypeReference<List<UserAccountDto>>() {
+                }
         ).getBody();
     }
 
