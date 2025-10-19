@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Service;
@@ -24,17 +25,26 @@ public class NotificationListener {
     )
     @KafkaListener(topics = "notifications", groupId = "notification-service")
     public void onMessage(final NotificationRequest notification, Acknowledgment ack) {
+        MDC.put("event", "notification_consume");
+        MDC.put("user_id", nullSafe(notification.getUserId()));
+        MDC.put("user_name", nullSafe(notification.getUserName()));
+
         try {
             log.info("Incoming notification for user: {}", notification.getUserName());
             notificationService.sendNotification(notification);
             registry.counter("notification_sent_total",
                     "userName", nullSafe(notification.getUserName())).increment();
+            MDC.put("result", "success");
+            log.info("Нотификация обработана успешно");
             ack.acknowledge();
         } catch (Exception e) {
             registry.counter("notification_send_failed_total",
                     "userName", notification != null ? nullSafe(notification.getUserName()) : "unknown").increment();
 
+            MDC.put("result", "error");
             log.error("Error while processing notification, will be re-delivered", e);
+        } finally {
+            MDC.clear();
         }
     }
 
