@@ -2,6 +2,7 @@ package ru.practicum.java.cashservice.client;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -21,6 +22,8 @@ public class BlockerClient {
 
     private final RestTemplate restTemplate;
 
+    @Observed(name = "cash.blocker.check", contextualName = "check-block",
+            lowCardinalityKeyValues = {"component", "cash-service"})
     @Retry(name = "checkBlockRetry", fallbackMethod = "fallbackCheckBlock")
     @CircuitBreaker(name = "checkBlockCircuitBreaker", fallbackMethod = "fallbackCheckBlock")
     public boolean isBlocked(BlockCheckRequestDto checkRequest) {

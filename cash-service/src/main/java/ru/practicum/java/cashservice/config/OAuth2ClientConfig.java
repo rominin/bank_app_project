@@ -1,5 +1,6 @@
 package ru.practicum.java.cashservice.config;
 
+import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.client.*;
@@ -10,23 +11,23 @@ import org.springframework.web.client.RestTemplate;
 public class OAuth2ClientConfig {
 
     @Bean
-    public RestTemplate restTemplate(OAuth2AuthorizedClientManager authorizedClientManager) {
-        RestTemplate restTemplate = new RestTemplate();
+    public RestTemplate restTemplate(RestTemplateBuilder builder,
+                                     OAuth2AuthorizedClientManager authorizedClientManager
+    ) {
+        return builder
+                .additionalInterceptors((request, body, execution) -> {
+                    OAuth2AuthorizeRequest authRequest = OAuth2AuthorizeRequest
+                            .withClientRegistrationId("cash-service")
+                            .principal("cash-service-client")
+                            .build();
 
-        restTemplate.getInterceptors().add((request, body, execution) -> {
-            OAuth2AuthorizeRequest authRequest = OAuth2AuthorizeRequest
-                    .withClientRegistrationId("cash-service")
-                    .principal("cash-service-client")
-                    .build();
+                    OAuth2AuthorizedClient client = authorizedClientManager.authorize(authRequest);
+                    String token = client.getAccessToken().getTokenValue();
 
-            OAuth2AuthorizedClient client = authorizedClientManager.authorize(authRequest);
-            String token = client.getAccessToken().getTokenValue();
-
-            request.getHeaders().setBearerAuth(token);
-            return execution.execute(request, body);
-        });
-
-        return restTemplate;
+                    request.getHeaders().setBearerAuth(token);
+                    return execution.execute(request, body);
+                })
+                .build();
     }
 
     @Bean

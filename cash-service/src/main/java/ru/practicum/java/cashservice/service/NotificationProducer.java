@@ -1,5 +1,6 @@
 package ru.practicum.java.cashservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,11 @@ public class NotificationProducer {
     private static final String TOPIC = "notifications";
     private final KafkaTemplate<String, NotificationRequestDto> kafkaTemplate;
 
+    @Observed(
+            name = "notifications.publish",
+            contextualName = "notification-send",
+            lowCardinalityKeyValues = {"topic", "notifications"}
+    )
     public void send(NotificationRequestDto notification) {
         kafkaTemplate.send(TOPIC, notification.getUserId(), notification)
                 .whenComplete((result, exception) -> {

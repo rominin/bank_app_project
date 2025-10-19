@@ -2,6 +2,7 @@ package ru.practicum.java.cashservice.client;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +25,8 @@ public class AccountClient {
 
     private final RestTemplate restTemplate;
 
+    @Observed(name = "cash.account.get", contextualName = "get-account",
+            lowCardinalityKeyValues = {"component", "cash-service"})
     @Retry(name = "accountRetry", fallbackMethod = "fallbackGetAccount")
     @CircuitBreaker(name = "accountCircuitBreaker", fallbackMethod = "fallbackGetAccount")
     public UserAccountDto getAccount(Long accountId) {

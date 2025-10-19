@@ -1,5 +1,6 @@
 package ru.practicum.java.cashservice.service;
 
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,11 @@ public class CashService {
     private final BlockerClient blockerClient;
     private final NotificationProducer notificationProducer;
 
+    @Observed(
+            name = "cash.process",
+            contextualName = "cash-process",
+            lowCardinalityKeyValues = {"component", "cash-service"}
+    )
     public void process(OperationRequestDto dto) {
         UserAccountDto account = accountClient.getAccount(dto.getAccountId());
 
