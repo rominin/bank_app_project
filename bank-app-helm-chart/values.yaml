@@ -5,6 +5,8 @@
 # Global values (if any)
 global:
   domain: myapp.local # Example domain for ingress
+  security:
+    allowInsecureImages: true
 
 # Configuration for the common-db (PostgreSQL dependency)
 # Values here are prefixed according to the Bitnami PostgreSQL chart's structure
@@ -22,6 +24,16 @@ common-db:
     persistence:
       enabled: true
       size: 1Gi # Small size for example
+  # переопределение репозиториев из-за обновления политики битнами
+  image:
+    repository: bitnamilegacy/postgresql
+  volumePermissions:
+    image:
+      repository: bitnamilegacy/os-shell
+  metrics:
+    image:
+      repository: bitnamilegacy/postgres-exporter
+  ##
 
 keycloak:
   enabled: true
@@ -34,6 +46,16 @@ keycloak:
     auth:
       username: bn_keycloak
       password: "mySuperSecretPass"
+    # переопределение репозиториев из-за обновления политики битнами
+    image:
+      repository: bitnamilegacy/postgresql
+    volumePermissions:
+      image:
+        repository: bitnamilegacy/os-shell
+    metrics:
+      image:
+        repository: bitnami/postgres-exporter
+    ##
   service:
     type: ClusterIP
     ports:
@@ -47,6 +69,12 @@ keycloak:
   keycloakConfigCli:
     enabled: true
     existingConfigmap: bank-app-keycloak-realm
+    # переопределение репозиториев из-за обновления политики битнами
+    image:
+      registry: docker.io
+      repository: bitnamilegacy/keycloak-config-cli
+      tag: 6.4.0-debian-12-r10
+    ##
   realmConfig:
     enabled: true
     realmFile: files/keycloak/realm-export.json
@@ -55,6 +83,12 @@ keycloak:
       value: bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local
     - name: KC_HOSTNAME_STRICT
       value: "true"
+  # переопределение репозиториев из-за обновления политики битнами
+  image:
+    registry: docker.io
+    repository: bitnamilegacy/keycloak
+    tag: 26.3.2-debian-12-r0
+  ##
 
 kafka:
   enabled: true
@@ -73,6 +107,24 @@ kafka:
     clientProtocol: PLAINTEXT
   provisioning:
     enabled: false
+  # переопределение репозиториев из-за обновления политики битнами
+  image:
+    repository: bitnamilegacy/kafka
+  externalAccess:
+    autoDiscovery:
+      image:
+        repository: bitnamilegacy/kubectl
+  volumePermissions:
+    image:
+      repository: bitnamilegacy/os-shell
+  metrics:
+    kafka:
+      image:
+        repository: bitnamilegacy/kafka-exporter
+    jmx:
+      image:
+        repository: bitnamilegacy/jmx-exporter
+  ##
 
 # Configuration for the notification-service subchart
 # NOTE: For local development (Minikube/Kind/Docker Desktop), build the image locally
