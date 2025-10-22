@@ -49,7 +49,7 @@ keycloak:
     existingConfigmap: bank-app-keycloak-realm
   realmConfig:
     enabled: true
-    realmFile: files/realm-export.json
+    realmFile: files/keycloak/realm-export.json
   extraEnvVars:
     - name: KC_HOSTNAME
       value: bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local
