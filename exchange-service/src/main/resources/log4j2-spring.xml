@@ -20,7 +20,6 @@
                     stacktraceAsString="true"
                     includeStacktrace="true"
                     includeTimeMillis="true"
-                    includeThreadContext="true"
                     properties="true"
                     complete="false">
                 <KeyValuePair key="app" value="${app.name}"/>
