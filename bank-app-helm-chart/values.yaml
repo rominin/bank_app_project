@@ -91,8 +91,12 @@ keycloak:
   ##
 
 kafka:
+  kraft:
+    enabled: true
   enabled: true
   replicaCount: 2
+  broker:
+    replicaCount: 2
   controller:
     replicaCount: 1
   persistence:
@@ -106,7 +110,11 @@ kafka:
   auth:
     clientProtocol: PLAINTEXT
   provisioning:
-    enabled: false
+    enabled: true
+    topics:
+      - name: bank-logs
+        partitions: 1
+        replicationFactor: 1
   # переопределение репозиториев из-за обновления политики битнами
   image:
     repository: bitnamilegacy/kafka
@@ -191,6 +199,129 @@ elasticsearch:
     resources:
       requests:
         storage: 10Gi
+
+logstash:
+  enabled: true
+  logstashJavaOpts: "-Xms512m -Xmx512m"
+  logstashConfig:
+    logstash.yml: |
+      http.host: "0.0.0.0"
+      xpack.monitoring.enabled: false
+  logstashPipeline:
+    logstash.conf: |-
+      input {
+        kafka {
+          bootstrap_servers => "{{ .Release.Name }}-kafka:9092"
+          topics            => ["bank-logs"]
+          group_id          => "bank-logs-consumer"
+          codec             => json
+          decorate_events   => basic
+        }
+      }
+      
+      filter {
+        mutate {
+          rename => { "level" => "[log][level]" }
+        }
+      
+        if [contextMap][traceId] {
+          mutate { rename => { "[contextMap][traceId]" => "[trace][id]" } }
+        }
+        if [contextMap][spanId] {
+          mutate { rename => { "[contextMap][spanId]" => "[span][id]" } }
+        }
+      
+        if [contextMap][event] {
+          mutate { rename => { "[contextMap][event]" => "[event][action]" } }
+        }
+      
+        mutate {
+          rename => {
+            "[contextMap][username]"        => "[labels][username]"
+            "[contextMap][user_id]"         => "[labels][user_id]"
+            "[contextMap][account_id]"      => "[labels][account_id]"
+            "[contextMap][currency]"        => "[labels][currency]"
+            "[contextMap][operation_type]"  => "[labels][operation_type]"
+            "[contextMap][result]"          => "[labels][result]"
+            "[contextMap][amount]"          => "[labels][amount]"
+          }
+        }
+      
+        mutate {
+          rename => {
+            "[contextMap][from]"  => "[labels][from]"
+            "[contextMap][to]"    => "[labels][to]"
+            "[contextMap][topic]" => "[labels][topic]"
+            "[contextMap][rate]"  => "[labels][rate]"
+          }
+        }
+      
+        if [contextMap][decision] {
+          mutate { rename => { "[contextMap][decision]" => "[labels][decision]" } }
+        }
+      
+        mutate {
+          rename => {
+            "[contextMap][from_account_id]" => "[labels][from_account_id]"
+            "[contextMap][to_account_id]"   => "[labels][to_account_id]"
+            "[contextMap][from_user]"       => "[labels][from_user]"
+            "[contextMap][to_user]"         => "[labels][to_user]"
+            "[contextMap][scope]"           => "[labels][scope]"
+            "[contextMap][currency_from]"   => "[labels][currency_from]"
+            "[contextMap][currency_to]"     => "[labels][currency_to]"
+          }
+        }
+      
+        mutate {
+          rename => {
+            "[contextMap][page]"   => "[labels][page]"
+            "[contextMap][action]" => "[labels][action]"
+            "[contextMap][kind]"   => "[labels][kind]"
+          }
+        }
+      
+        mutate {
+          convert => {
+            "[labels][amount]" => "float"
+            "[labels][rate]"   => "float"
+          }
+        }
+      
+        if [timeMillis] {
+          date { match => ["timeMillis", "UNIX_MS"] target => "@timestamp" }
+        }
+      
+        mutate { remove_field => ["contextMap"] }
+      }
+      
+      output {
+        stdout { codec => rubydebug }
+        
+        elasticsearch {
+          hosts => ["http://{{ .Release.Name }}-es-master:9200"]
+          index => "bank-logs-%{+YYYY.MM.dd}"
+        }
+      }
+
+  livenessProbe:
+    enabled: true
+    httpGet:
+      path: /
+      port: 9600
+    initialDelaySeconds: 90
+    periodSeconds: 20
+    timeoutSeconds: 5
+    failureThreshold: 12
+
+  readinessProbe:
+    enabled: true
+    httpGet:
+      path: /
+      port: 9600
+    initialDelaySeconds: 45
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 24
 
 # Configuration for the notification-service subchart
 # NOTE: For local development (Minikube/Kind/Docker Desktop), build the image locally
@@ -324,6 +455,7 @@ blocker-service:
   config:
     spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
     management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
+    spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
   monitoring:
     serviceMonitor:
@@ -463,6 +595,7 @@ front-ui-service:
     transfer_service_url: "http://bank-app-transfer-service.{{ .Release.Namespace }}.svc.cluster.local:8088"
     exchange_service_url: "http://bank-app-exchange-service.{{ .Release.Namespace }}.svc.cluster.local:8085"
     management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
+    spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
   secret:
     enabled: true

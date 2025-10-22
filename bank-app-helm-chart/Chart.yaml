@@ -62,6 +62,12 @@ dependencies:
     alias: elasticsearch
     condition: elasticsearch.enabled
 
+  - name: logstash
+    version: 8.5.1
+    repository: https://helm.elastic.co
+    alias: logstash
+    condition: logstash.enabled
+
   # Subchart for Notification Service
   - name: notification-service
     version: "0.1.0"
