@@ -1,0 +1,251 @@
+{
+  "id": null,
+  "uid": "bank-overview",
+  "title": "Bank App · Overview (HTTP · JVM · Business)",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "tags": ["bank-app", "overview"],
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "HTTP metrics",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "RPS (all services)",
+      "gridPos": { "x": 0, "y": 1, "w": 24, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(http_server_requests_seconds_count[5m]))", "legendFormat": "RPS" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HTTP 4xx by service",
+      "gridPos": { "x": 0, "y": 9, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (application) (rate(http_server_requests_seconds_count{status=~\"4..\"}[5m]))", "legendFormat": "{{application}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "HTTP 5xx by service",
+      "gridPos": { "x": 12, "y": 9, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (application) (rate(http_server_requests_seconds_count{status=~\"5..\"}[5m]))", "legendFormat": "{{application}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "HTTP latency p95 by service",
+      "gridPos": { "x": 0, "y": 17, "w": 24, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.95, sum by (le, application) (rate(http_server_requests_seconds_bucket[5m])))", "legendFormat": "{{application}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+
+    {
+      "id": 10,
+      "type": "row",
+      "title": "JVM metrics",
+      "gridPos": { "x": 0, "y": 25, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Heap usage % by service",
+      "gridPos": { "x": 0, "y": 26, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "100 * sum by (application) (jvm_memory_used_bytes{area=\"heap\"}) / sum by (application) (jvm_memory_max_bytes{area=\"heap\"})", "legendFormat": "{{application}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent" } }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Process CPU % by service",
+      "gridPos": { "x": 12, "y": 26, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "100 * avg by (application) (process_cpu_usage)", "legendFormat": "{{application}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent" } }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "GC pause time (rate) by service",
+      "gridPos": { "x": 0, "y": 34, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (application) (rate(jvm_gc_pause_seconds_sum[5m]))", "legendFormat": "{{application}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "GC pauses count (rate) by service",
+      "gridPos": { "x": 12, "y": 34, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (application) (rate(jvm_gc_pause_seconds_count[5m]))", "legendFormat": "{{application}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops/s" } }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Live threads by service",
+      "gridPos": { "x": 0, "y": 42, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "avg by (application) (jvm_threads_live_threads)", "legendFormat": "{{application}}" }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Loaded classes by service",
+      "gridPos": { "x": 12, "y": 42, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "avg by (application) (jvm_classes_loaded_classes)", "legendFormat": "{{application}}" }
+      ]
+    },
+
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Business metrics",
+      "gridPos": { "x": 0, "y": 50, "w": 24, "h": 1 },
+      "collapsed": false
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Login SUCCESS (rate) by username",
+      "gridPos": { "x": 0, "y": 51, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (username) (rate(auth_login_success_total[5m]))", "legendFormat": "acc: {{username}}" },
+        { "refId": "B", "expr": "sum by (username) (rate(ui_login_total{result=\"success\"}[5m]))", "legendFormat": "ui: {{username}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Login FAILURE (rate) by username / reason",
+      "gridPos": { "x": 12, "y": 51, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (username,reason) (rate(auth_login_failure_total[5m]))", "legendFormat": "acc: {{username}} / {{reason}}" },
+        { "refId": "B", "expr": "sum by (username) (rate(ui_login_total{result=\"failure\"}[5m]))", "legendFormat": "ui: {{username}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Transfers FAILED (rate) by reason & users",
+      "gridPos": { "x": 0, "y": 59, "w": 16, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (reason,scope,from_user,to_user) (rate(transfer_failed_total[5m]))", "legendFormat": "{{reason}} | {{scope}} | {{from_user}}→{{to_user}}" },
+        { "refId": "B", "expr": "sum by (kind,fromUser,toUser) (rate(ui_transfer_failed_total[5m]))", "legendFormat": "ui {{kind}} | {{fromUser}}→{{toUser}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Transfers BLOCKED (rate) by users & accounts",
+      "gridPos": { "x": 16, "y": 59, "w": 8, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (scope,from_user,to_user,from_acc,to_acc) (rate(transfer_blocked_total[5m]))", "legendFormat": "{{scope}} | {{from_user}}({{from_acc}}) → {{to_user}}({{to_acc}})" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "Blocker: BLOCKED decisions (rate) by user & op",
+      "gridPos": { "x": 0, "y": 67, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (user_id,operation_type) (rate(blocker_decision_total{decision=\"blocked\"}[5m]))", "legendFormat": "{{user_id}} / {{operation_type}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 26,
+      "type": "timeseries",
+      "title": "Notification send/publish FAILURES (rate)",
+      "gridPos": { "x": 12, "y": 67, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (application,username) (rate(notifications_delivery_failed_total[5m]))", "legendFormat": "delivery_failed · {{application}} · {{username}}" },
+        { "refId": "B", "expr": "sum by (application) (rate(transfer_notification_publish_errors_total[5m]))", "legendFormat": "publish_errors · {{application}}" },
+        { "refId": "C", "expr": "sum by (application,userName) (rate(notification_send_failed_total[5m]))", "legendFormat": "send_failed · {{application}} · {{userName}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 27,
+      "type": "stat",
+      "title": "Exchange: seconds since last rate",
+      "gridPos": { "x": 0, "y": 75, "w": 8, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "exchange_time_since_last_rate_seconds" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "green" }, { "color": "red", "value": 60 } ] }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "horizontal", "textMode": "value" }
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "Exchange: updates (rate) by pair",
+      "gridPos": { "x": 8, "y": 75, "w": 16, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (from,to) (rate(exchange_rates_updates_total[5m]))", "legendFormat": "{{from}}→{{to}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "req/s" } },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    }
+  ]
+}
