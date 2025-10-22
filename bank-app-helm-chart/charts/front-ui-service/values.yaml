@@ -59,6 +59,7 @@ config:
   transfer_service_url: "http://bank-app-transfer-service.{{ .Release.Namespace }}.svc.cluster.local:8088"
   exchange_service_url: "http://bank-app-exchange-service.{{ .Release.Namespace }}.svc.cluster.local:8085"
   management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
+  spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
 
 secret:
   enabled: true
@@ -67,3 +68,7 @@ secret:
     SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_FRONT_UI_CLIENT_ID: front-ui_m2m
     SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_FRONT_UI_CLIENT_SECRET: sP4ME81qdYK23nMz4CV7AxT52KUeqBJj
     SECURITY_JWT_SECRET: wj38dKSk4Xpe49TrsTcv82yNvmz1qKwLZnUp1fZ5U7A=
+
+monitoring:
+  serviceMonitor:
+    enabled: true

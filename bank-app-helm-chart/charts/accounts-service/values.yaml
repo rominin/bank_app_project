@@ -63,3 +63,7 @@ secret:
   data:
     SPRING_DATASOURCE_PASSWORD: postgres
     SECURITY_JWT_SECRET: wj38dKSk4Xpe49TrsTcv82yNvmz1qKwLZnUp1fZ5U7A=
+
+monitoring:
+  serviceMonitor:
+    enabled: true

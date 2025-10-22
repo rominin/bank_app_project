@@ -27,3 +27,4 @@ data:
 
   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: {{ tpl .Values.config.spring_security_oauth2_resourceserver_jwt_issuer_uri . | quote }}
   MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: {{ tpl .Values.config.management_zipkin_tracing_endpoint . | quote }}
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: {{ tpl .Values.config.spring_kafka_bootstrap_servers . | quote }}

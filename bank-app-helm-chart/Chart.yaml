@@ -50,6 +50,12 @@ dependencies:
     alias: zipkin
     condition: zipkin.enabled
 
+  - name: kube-prometheus-stack
+    version: 78.3.2
+    repository: https://prometheus-community.github.io/helm-charts
+    alias: monitoring-stack
+    condition: monitoring-stack.enabled
+
   # Subchart for Notification Service
   - name: notification-service
     version: "0.1.0"

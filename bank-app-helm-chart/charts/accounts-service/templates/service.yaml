@@ -4,6 +4,12 @@ metadata:
   name: {{ include "accounts-service.fullname" . }}
   labels:
     {{- include "accounts-service.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app-metrics
+    app.kubernetes.io/part-of: bank-app
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "{{ .Values.service.port }}"
+    prometheus.io/path: "/actuator/prometheus"
 spec:
   type: {{ .Values.service.type }}
   ports:
@@ -13,3 +19,4 @@ spec:
       name: http
   selector:
     {{- include "accounts-service.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: app-metrics

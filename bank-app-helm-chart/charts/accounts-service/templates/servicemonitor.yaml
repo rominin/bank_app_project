@@ -1,0 +1,21 @@
+{{- if .Values.monitoring.serviceMonitor.enabled -}}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "accounts-service.fullname" . }}
+  labels:
+{{ include "accounts-service.labels" . | nindent 4 }}
+    release: {{ .Release.Name | quote }}
+spec:
+  selector:
+    matchLabels:
+{{ include "accounts-service.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: app-metrics
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 30s
+{{- end }}

@@ -61,3 +61,7 @@ secret:
   name: exchange-secret
   data:
     SPRING_DATASOURCE_PASSWORD: postgres
+
+monitoring:
+  serviceMonitor:
+    enabled: true
