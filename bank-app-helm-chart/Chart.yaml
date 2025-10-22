@@ -68,6 +68,12 @@ dependencies:
     alias: logstash
     condition: logstash.enabled
 
+  - name: kibana
+    version: 10.2.8
+    repository: https://charts.bitnami.com/bitnami
+    alias: kibana
+    condition: kibana.enabled
+
   # Subchart for Notification Service
   - name: notification-service
     version: "0.1.0"

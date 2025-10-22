@@ -323,6 +323,62 @@ logstash:
     timeoutSeconds: 5
     failureThreshold: 24
 
+kibana:
+  enabled: true
+
+  image:
+    repository: bitnamilegacy/kibana
+  volumePermissions:
+    image:
+      repository: bitnamilegacy/os-shell
+
+  elasticsearch:
+    hosts: ["{{ .Release.Name }}-es-master"]
+    port: 9200
+    security:
+      enabled: false
+
+  service:
+    type: ClusterIP
+
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - host: kibana.myapp.local
+        paths:
+          - path: /
+            pathType: Prefix
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+  extraEnvVars:
+    - name: NODE_OPTIONS
+      value: "--max-old-space-size=768"
+
+  livenessProbe:
+    initialDelaySeconds: 300
+    periodSeconds: 20
+    timeoutSeconds: 10
+  readinessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 20
+    timeoutSeconds: 10
+
+  kibanaConfig:
+    kibana.yml: |
+      xpack.security.enabled: false
+      xpack.monitoring.enabled: false
+      xpack.reporting.enabled: false
+      xpack.encryptedSavedObjects.encryptionKey: "a-very-long-32+chars-static-key-1"
+      xpack.security.encryptionKey: "a-very-long-32+chars-static-key-2"    
+
 # Configuration for the notification-service subchart
 # NOTE: For local development (Minikube/Kind/Docker Desktop), build the image locally
 # (e.g., `docker build -t notification-service:0.0.1-SNAPSHOT .` in notification-service dir)
