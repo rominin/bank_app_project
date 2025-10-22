@@ -127,6 +127,7 @@ config:
   database_url: "jdbc:postgresql://{{ .Release.Name }}-common-db:5432/commondb"
   database_username: "common_user"
   spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
+  management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
 
 secret:
   enabled: true

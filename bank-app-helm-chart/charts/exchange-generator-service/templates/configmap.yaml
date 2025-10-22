@@ -8,7 +8,10 @@ data:
   # Example: Generic key-value pairs from .Values.config
   # Note: We process database_url separately below using tpl
   {{- range $key, $value := .Values.config }}
-  {{- if ne $key "spring_kafka_bootstrap_servers" }}
+  {{- if and
+    (ne $key "spring_kafka_bootstrap_servers")
+    (ne $key "management_zipkin_tracing_endpoint")
+  }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
   {{- end }}
@@ -22,3 +25,4 @@ data:
   # OTHER_CONFIG_PARAM: {{ .Values.config.some_other_config | quote }}
 
   SPRING_KAFKA_BOOTSTRAP_SERVERS: {{ tpl .Values.config.spring_kafka_bootstrap_servers . | quote }}
+  MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: {{ tpl .Values.config.management_zipkin_tracing_endpoint . | quote }}

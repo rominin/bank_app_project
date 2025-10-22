@@ -126,6 +126,26 @@ kafka:
         repository: bitnamilegacy/jmx-exporter
   ##
 
+zipkin:
+  enabled: true
+  replicaCount: 1
+  storageType: mem
+  cassandra:
+    enabled: false
+  service:
+    type: ClusterIP
+    port: 9411
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hostname: zipkin.myapp.local
+    path: /
+    pathType: Prefix
+  # переопределение репозиториев из-за обновления политики битнами
+  image:
+    repository: bitnamilegacy/zipkin
+  ##
+
 # Configuration for the notification-service subchart
 # NOTE: For local development (Minikube/Kind/Docker Desktop), build the image locally
 # (e.g., `docker build -t notification-service:0.0.1-SNAPSHOT .` in notification-service dir)
@@ -167,6 +187,7 @@ notification-service:
     # database_password_secret_key: "postgresql-password" # Key within the secret
 
     spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
+    management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
   # Database connection details passed to notification-secret secret
   secret:
     enabled: true
@@ -196,6 +217,7 @@ exchange-service:
     database_username: "common_user"
     spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
     spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
+    management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
 
   secret:
     enabled: true
@@ -222,6 +244,7 @@ exchange-generator-service:
             pathType: ImplementationSpecific
   config:
     spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
+    management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
 
 blocker-service:
   replicaCount: 1
@@ -242,6 +265,7 @@ blocker-service:
             pathType: ImplementationSpecific
   config:
     spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
+    management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
 
 transfer-service:
   replicaCount: 1
@@ -267,6 +291,7 @@ transfer-service:
     account_service_url: "http://bank-app-accounts-service.{{ .Release.Namespace }}.svc.cluster.local:8081/accounts"
     exchange_service_url: "http://bank-app-exchange-service.{{ .Release.Namespace }}.svc.cluster.local:8085"
     spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
+    management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
 
   secret:
     enabled: true
@@ -298,6 +323,7 @@ cash-service:
     blocker_service_url: "http://bank-app-blocker-service.{{ .Release.Namespace }}.svc.cluster.local:8082/check"
     account_service_url: "http://bank-app-accounts-service.{{ .Release.Namespace }}.svc.cluster.local:8081/accounts"
     spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
+    management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
 
   secret:
     enabled: true
@@ -328,6 +354,7 @@ accounts-service:
     database_username: "common_user"
     spring_security_oauth2_resourceserver_jwt_issuer_uri: "http://bank-app-keycloak.{{ .Release.Namespace }}.svc.cluster.local:8080/realms/bank-app"
     spring_kafka_bootstrap_servers: "{{ .Release.Name }}-kafka:9092"
+    management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
 
   secret:
     enabled: true
@@ -361,6 +388,7 @@ front-ui-service:
     cash_service_url: "http://bank-app-cash-service.{{ .Release.Namespace }}.svc.cluster.local:8083"
     transfer_service_url: "http://bank-app-transfer-service.{{ .Release.Namespace }}.svc.cluster.local:8088"
     exchange_service_url: "http://bank-app-exchange-service.{{ .Release.Namespace }}.svc.cluster.local:8085"
+    management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
 
   secret:
     enabled: true

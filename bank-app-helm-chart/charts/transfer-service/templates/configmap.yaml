@@ -15,6 +15,7 @@ data:
       (ne $key "account_service_url")
       (ne $key "exchange_service_url")
       (ne $key "spring_kafka_bootstrap_servers")
+      (ne $key "management_zipkin_tracing_endpoint")
 }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
@@ -34,3 +35,4 @@ data:
   ACCOUNT_SERVICE_URL: {{ tpl .Values.config.account_service_url . | quote }}
   EXCHANGE_SERVICE_URL: {{ tpl .Values.config.exchange_service_url . | quote }}
   SPRING_KAFKA_BOOTSTRAP_SERVERS: {{ tpl .Values.config.spring_kafka_bootstrap_servers . | quote }}
+  MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: {{ tpl .Values.config.management_zipkin_tracing_endpoint . | quote }}

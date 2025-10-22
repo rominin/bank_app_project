@@ -16,6 +16,8 @@ data:
       (ne $key "cash_service_url")
       (ne $key "transfer_service_url")
       (ne $key "exchange_service_url")
+      (ne $key "management_zipkin_tracing_endpoint")
+      (ne $key "spring_kafka_bootstrap_servers")
 }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
@@ -36,3 +38,4 @@ data:
   CASH_SERVICE_URL: {{ tpl .Values.config.cash_service_url . | quote }}
   TRANSFER_SERVICE_URL: {{ tpl .Values.config.transfer_service_url . | quote }}
   EXCHANGE_SERVICE_URL: {{ tpl .Values.config.exchange_service_url . | quote }}
+  MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: {{ tpl .Values.config.management_zipkin_tracing_endpoint . | quote }}

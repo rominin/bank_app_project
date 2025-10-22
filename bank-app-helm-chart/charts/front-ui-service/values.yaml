@@ -58,6 +58,7 @@ config:
   cash_service_url: "http://bank-app-cash-service.{{ .Release.Namespace }}.svc.cluster.local:8083"
   transfer_service_url: "http://bank-app-transfer-service.{{ .Release.Namespace }}.svc.cluster.local:8088"
   exchange_service_url: "http://bank-app-exchange-service.{{ .Release.Namespace }}.svc.cluster.local:8085"
+  management_zipkin_tracing_endpoint: "http://{{ .Release.Name }}-zipkin.{{ .Release.Namespace }}.svc.cluster.local:9411/api/v2/spans"
 
 secret:
   enabled: true

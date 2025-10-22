@@ -14,6 +14,7 @@ data:
       (ne $key "blocker_service_url")
       (ne $key "account_service_url")
       (ne $key "spring_kafka_bootstrap_servers")
+      (ne $key "management_zipkin_tracing_endpoint")
 }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
@@ -32,3 +33,4 @@ data:
   BLOCKER_SERVICE_URL: {{ tpl .Values.config.blocker_service_url . | quote }}
   ACCOUNT_SERVICE_URL: {{ tpl .Values.config.account_service_url . | quote }}
   SPRING_KAFKA_BOOTSTRAP_SERVERS: {{ tpl .Values.config.spring_kafka_bootstrap_servers . | quote }}
+  MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: {{ tpl .Values.config.management_zipkin_tracing_endpoint . | quote }}
