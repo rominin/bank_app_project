@@ -1,0 +1,50 @@
+groups:
+  - name: exchange-service.rules
+    rules:
+
+      - alert: ExchangeServiceNoRateUpdates
+        expr: exchange_time_since_last_rate_seconds{application="exchange-service"} > 60
+        for: 2m
+        labels:
+          severity: warning
+          service: exchange-service
+        annotations:
+          summary: "Нет обновлений курсов"
+          description: "Новые курсы не сохранялись > 60 секунд."
+
+      - alert: ExchangeServiceConsumeErrors
+        expr: increase(exchange_rates_consume_errors_total{application="exchange-service"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: exchange-service
+        annotations:
+          summary: "Ошибки обработки курсов"
+          description: "Есть ошибки при обработке сообщений exchange-rates за последние 5 минут."
+
+      - alert: ExchangeServiceHighErrorRate
+        expr: |
+          (sum(rate(http_server_requests_seconds_count{application="exchange-service",status=~"5.."}[5m]))
+           /
+           sum(rate(http_server_requests_seconds_count{application="exchange-service"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: exchange-service
+        annotations:
+          summary: "Высокая доля 5xx"
+          description: "Доля 5xx > 5% за 5 минут."
+
+      - alert: ExchangeServiceHighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{application="exchange-service"}[10m]))
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          service: exchange-service
+        annotations:
+          summary: "Высокая задержка p95"
+          description: "p95 > 500ms в течение 10 минут."

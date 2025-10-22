@@ -1,0 +1,66 @@
+groups:
+  - name: accounts-service.rules
+    rules:
+
+      - alert: AccountsServiceHighErrorRate
+        expr: |
+          (sum(rate(http_server_requests_seconds_count{application="accounts-service",status=~"5.."}[5m]))
+           /
+           sum(rate(http_server_requests_seconds_count{application="accounts-service"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: accounts-service
+        annotations:
+          summary: "Высокая доля 5xx ответов в accounts-service"
+          description: "Доля 5xx > 5% последние 5 минут."
+
+      - alert: AccountsServiceHighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{application="accounts-service"}[10m]))
+          ) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          service: accounts-service
+        annotations:
+          summary: "Высокая задержка p95 в accounts-service"
+          description: "p95 задержки > 500ms в течение 10 минут."
+
+      - alert: AccountsServiceLoginFailuresSpike
+        expr: |
+          max by (username) (increase(auth_login_failure_total{application="accounts-service"}[5m])) > 10
+        for: 2m
+        labels:
+          severity: warning
+          service: accounts-service
+        annotations:
+          summary: "Спайк неуспешных логинов"
+          description: "Пользователь {{ $labels.username }}: >10 неуспешных логинов за 5 минут."
+
+      - alert: AccountsServiceNotificationDeliveryFailures
+        expr: |
+          increase(notifications_delivery_failed_total{application="accounts-service"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: accounts-service
+        annotations:
+          summary: "Сбои отправки уведомлений"
+          description: "Зафиксированы ошибки отправки уведомлений за последние 5 минут."
+
+      - alert: AccountsServiceHighHeapUsage
+        expr: |
+          (sum(jvm_memory_used_bytes{application="accounts-service",area="heap"})
+           /
+           sum(jvm_memory_max_bytes{application="accounts-service",area="heap"})
+          ) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          service: accounts-service
+        annotations:
+          summary: "Высокая загрузка heap"
+          description: "Heap usage > 85% в течение 10 минут."

@@ -1,0 +1,97 @@
+groups:
+  - name: blocker-service.rules
+    rules:
+
+      - alert: BlockerServiceHighErrorRate
+        expr: |
+          (sum(rate(http_server_requests_seconds_count{application="blocker-service",status=~"5.."}[5m]))
+           /
+           sum(rate(http_server_requests_seconds_count{application="blocker-service"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: blocker-service
+        annotations:
+          summary: "Высокая доля 5xx в blocker-service"
+          description: "5xx > 5% за последние 5 минут."
+
+      - alert: BlockerServiceHighClientErrorRate
+        expr: |
+          (sum(rate(http_server_requests_seconds_count{application="blocker-service",status=~"4.."}[10m]))
+           /
+           sum(rate(http_server_requests_seconds_count{application="blocker-service"}[10m]))
+          ) > 0.10
+        for: 10m
+        labels:
+          severity: warning
+          service: blocker-service
+        annotations:
+          summary: "Высокая доля 4xx в blocker-service"
+          description: "4xx > 10% за последние 10 минут."
+
+      - alert: BlockerServiceHighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{application="blocker-service"}[10m]))
+          ) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          service: blocker-service
+        annotations:
+          summary: "Высокая задержка p95 в blocker-service"
+          description: "p95 > 200ms в течение 10 минут."
+
+      - alert: BlockerServiceUserBlocksSpike
+        expr: |
+          max by (user_id) (
+            increase(blocker_decision_total{application="blocker-service",decision="blocked"}[5m])
+          ) > 3
+        for: 2m
+        labels:
+          severity: warning
+          service: blocker-service
+        annotations:
+          summary: "Спайк блокировок у пользователя"
+          description: "user_id={{ $labels.user_id }}: >3 блокировок за 5 минут."
+
+      - alert: BlockerServiceHighBlockedShare
+        expr: |
+          (
+            sum(rate(blocker_decision_total{application="blocker-service",decision="blocked"}[10m]))
+            /
+            sum(rate(blocker_decision_total{application="blocker-service"}[10m]))
+          ) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          service: blocker-service
+        annotations:
+          summary: "Высокая доля блокировок"
+          description: "Доля decision=blocked > 20% за 10 минут."
+
+      - alert: BlockerServiceNoTraffic
+        expr: |
+          sum(rate(http_server_requests_seconds_count{application="blocker-service"}[5m])) == 0
+        for: 10m
+        labels:
+          severity: critical
+          service: blocker-service
+        annotations:
+          summary: "Нет трафика в blocker-service"
+          description: "За 10 минут не видно ни одного HTTP-запроса."
+
+      - alert: BlockerServiceHighHeapUsage
+        expr: |
+          (sum(jvm_memory_used_bytes{application="blocker-service",area="heap"})
+           /
+           sum(jvm_memory_max_bytes{application="blocker-service",area="heap"})
+          ) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          service: blocker-service
+        annotations:
+          summary: "Высокая загрузка heap"
+          description: "Heap usage > 85% в течение 10 минут."
