@@ -114,11 +114,15 @@ pipeline {
                 helm upgrade --install common-db bitnami/postgresql \\
                   --version 14.2.3 \\
                   --namespace test --create-namespace \\
+                  --set global.security.allowInsecureImages=true \\
                   --set auth.database=${DB_NAME} \\
                   --set auth.username=${DB_USER} \\
                   --set auth.existingSecret=bank-app-common-db-postgresql \\
                   --set primary.persistence.enabled=true \\
-                  --set primary.persistence.size=1Gi
+                  --set primary.persistence.size=1Gi \\
+                  --set image.repository=bitnamilegacy/postgresql \\
+                  --set volumePermissions.image.repository=bitnamilegacy/os-shell \\
+                  --set metrics.image.repository=bitnamilegacy/postgres-exporter
                 """
             }
         }
@@ -140,7 +144,7 @@ pipeline {
                     steps {
                         sh """
                         kubectl create configmap bank-app-keycloak-realm \\
-                          --from-file=realm-export.json=./bank-app-helm-chart/files/realm-export.json \\
+                          --from-file=realm-export.json=./bank-app-helm-chart/files/keycloak/realm-export.json \\
                           -n test --dry-run=client -o yaml | kubectl apply -f -
                         """
                     }
@@ -157,12 +161,16 @@ pipeline {
                 helm upgrade --install keycloak bitnami/keycloak \\
                   --version 24.8.1 \\
                   --namespace test --create-namespace \\
+                  --set global.security.allowInsecureImages=true \\
                   --set auth.createAdminUser=true \\
                   --set auth.adminUser=admin \\
                   --set auth.adminPassword=admin \\
                   --set postgresql.enabled=true \\
                   --set postgresql.auth.username=bn_keycloak \\
                   --set postgresql.auth.password=mySuperSecretPass \\
+                  --set postgresql.image.repository=bitnamilegacy/postgresql \\
+                  --set postgresql.volumePermissions.image.repository=bitnamilegacy/os-shell \\
+                  --set postgresql.metrics.image.repository=bitnamilegacy/postgres-exporter \\
                   --set postgresql.auth.database=bitnami_keycloak \\
                   --set postgresql.primary.persistence.enabled=true \\
                   --set postgresql.primary.persistence.size=1Gi \\
@@ -175,10 +183,12 @@ pipeline {
                   --set ingress.pathType=ImplementationSpecific \\
                   --set keycloakConfigCli.enabled=true \\
                   --set keycloakConfigCli.existingConfigmap=bank-app-keycloak-realm \\
+                  --set keycloakConfigCli.image.repository=bitnamilegacy/keycloak-config-cli \\
                   --set extraEnvVars[0].name=KC_HOSTNAME \\
                   --set extraEnvVars[0].value=keycloak.test.svc.cluster.local \\
                   --set extraEnvVars[1].name=KC_HOSTNAME_STRICT \\
-                  --set-string extraEnvVars[1].value=true
+                  --set-string extraEnvVars[1].value=true \\
+                  --set image.repository=bitnamilegacy/keycloak
                 """
             }
         }
@@ -192,6 +202,7 @@ pipeline {
                   helm upgrade --install kafka bitnami/kafka \\
                     --version 26.6.3 \\
                     --namespace test --create-namespace \\
+                    --set global.security.allowInsecureImages=true \\
                     --set kraft.enabled=true \\
                     --set controller.replicaCount=1 \\
                     --set controller.persistence.enabled=true \\
@@ -201,6 +212,15 @@ pipeline {
                     --set broker.persistence.size=5Gi \\
                     --set listeners.client.protocol=PLAINTEXT \\
                     --set service.ports.client=9092 \\
+                    --set provisioning.enabled=true \\
+                    --set provisioning.topics[0].name=bank-logs \\
+                    --set provisioning.topics[0].partitions=1 \\
+                    --set provisioning.topics[0].replicationFactor=1 \\
+                    --set image.repository=bitnamilegacy/kafka \\
+                    --set externalAccess.autoDiscovery.image.repository=bitnamilegacy/kubectl \\
+                    --set volumePermissions.image.repository=bitnamilegacy/os-shell \\
+                    --set metrics.kafka.image.repository=bitnamilegacy/kafka-exporter \\
+                    --set metrics.jmx.image.repository=bitnamilegacy/jmx-exporter \\
                     --set-string extraConfig="default.replication.factor=2
                         offsets.topic.replication.factor=2
                         transaction.state.log.replication.factor=2
@@ -210,6 +230,118 @@ pipeline {
                 """
             }
         }
+
+        stage('Install Zipkin to TEST') {
+            steps {
+                sh """
+                  helm repo add bitnami https://charts.bitnami.com/bitnami
+                  helm repo update
+
+                  helm upgrade --install zipkin bitnami/zipkin \\
+                    --version 1.3.11 \\
+                    --namespace test --create-namespace \\
+                    --set global.security.allowInsecureImages=true \\
+                    --set replicaCount=1 \\
+                    --set storageType=mem \\
+                    --set cassandra.enabled=false \\
+                    --set service.type=ClusterIP \\
+                    --set service.port=9411 \\
+                    --set ingress.enabled=true \\
+                    --set ingress.ingressClassName=nginx \\
+                    --set ingress.hostname=zipkin.test.local \\
+                    --set ingress.path=/ \\
+                    --set ingress.pathType=Prefix \\
+                    --set image.repository=bitnamilegacy/zipkin
+                """
+            }
+        }
+
+        stage('Install Monitoring Stack (Prometheus/Grafana) to TEST') {
+            steps {
+                sh """
+                  helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+                  helm repo update
+
+                  helm upgrade --install monitoring-stack prometheus-community/kube-prometheus-stack \\
+                    --version 78.3.2 \\
+                    --namespace test --create-namespace \\
+                    --set grafana.enabled=true \\
+                    --set grafana.adminUser=admin \\
+                    --set grafana.adminPassword=admin \\
+                    --set grafana.ingress.enabled=true \\
+                    --set grafana.ingress.ingressClassName=nginx \\
+                    --set grafana.ingress.hosts[0]=grafana.test.local \\
+                    --set grafana.defaultDashboardsTimezone=UTC \\
+                    --set alertmanager.enabled=true \\
+                    --set prometheus.enabled=true \\
+                    --set prometheus.prometheusSpec.retention=15d \\
+                    --set prometheus-node-exporter.enabled=true
+
+                  helm dependency update ./bank-app-helm-chart
+
+                  helm template monitoring-stack ./bank-app-helm-chart \\
+                    --namespace test \\
+                    --show-only templates/prometheus-rules-from-files-jenkins.yaml | kubectl apply -f -
+                """
+            }
+        }
+
+        stage('Install ELK Stack to TEST') {
+            parallel {
+                stage('Install Elasticsearch') {
+                    steps {
+                        sh """
+                          pwd
+                          ls -la
+                          ls -la jenkins/elk
+
+                          helm repo add elastic https://helm.elastic.co
+                          helm repo update
+
+                          helm upgrade --install elasticsearch elastic/elasticsearch \\
+                            --version 8.5.1 \\
+                            --namespace test --create-namespace \\
+                            -f ${WORKSPACE}/jenkins/elk/elasticsearch.values.yml
+                        """
+                    }
+                }
+
+                stage('Install Logstash') {
+                    steps {
+                        sh """
+                          pwd
+                          ls -la
+                          ls -la jenkins/elk
+
+                          helm repo add elastic https://helm.elastic.co
+                          helm repo update
+
+                          helm upgrade --install logstash elastic/logstash \\
+                            --version 8.5.1 \\
+                            --namespace test --create-namespace \\
+                            -f ${WORKSPACE}/jenkins/elk/logstash-test.values.yml
+                        """
+                    }
+                }
+
+                stage('Install Kibana') {
+                    steps {
+                        sh """
+                          helm repo add bitnami https://charts.bitnami.com/bitnami
+                          helm repo update
+
+                          helm upgrade --install kibana bitnami/kibana \\
+                            --version 10.2.8 \\
+                            --namespace test --create-namespace \\
+                            --set global.security.allowInsecureImages=true \\
+                            -f ${WORKSPACE}/jenkins/elk/kibana-test.values.yml
+                        """
+                    }
+                }
+            }
+        }
+
+
 
         stage('Helm Deploy to TEST') {
             parallel {
@@ -226,7 +358,9 @@ pipeline {
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -241,7 +375,10 @@ pipeline {
                           --set ingress.hosts[0].host=blocker.test.local \\
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
-                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app
+                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -260,7 +397,9 @@ pipeline {
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
                           --set config.blocker_service_url=http://blocker-service:8082/check \\
                           --set config.account_service_url=http://accounts-service:8081/accounts \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -275,7 +414,9 @@ pipeline {
                           --set ingress.hosts[0].host=exchange-generator.test.local \\
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -292,7 +433,9 @@ pipeline {
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -313,7 +456,10 @@ pipeline {
                           --set config.account_service_general_url=http://accounts-service:8081 \\
                           --set config.cash_service_url=http://cash-service:8083 \\
                           --set config.transfer_service_url=http://transfer-service:8088 \\
-                          --set config.exchange_service_url=http://exchange-service:8085
+                          --set config.exchange_service_url=http://exchange-service:8085 \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -329,7 +475,9 @@ pipeline {
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -349,7 +497,9 @@ pipeline {
                           --set config.blocker_service_url=http://blocker-service:8082/check \\
                           --set config.account_service_url=http://accounts-service:8081/accounts \\
                           --set config.exchange_service_url=http://exchange-service:8085 \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -371,11 +521,15 @@ pipeline {
                 helm upgrade --install common-db bitnami/postgresql \\
                   --version 14.2.3 \\
                   --namespace prod --create-namespace \\
+                  --set global.security.allowInsecureImages=true \\
                   --set auth.database=${DB_NAME} \\
                   --set auth.username=${DB_USER} \\
                   --set auth.existingSecret=bank-app-common-db-postgresql \\
                   --set primary.persistence.enabled=true \\
-                  --set primary.persistence.size=1Gi
+                  --set primary.persistence.size=1Gi \\
+                  --set image.repository=bitnamilegacy/postgresql \\
+                  --set volumePermissions.image.repository=bitnamilegacy/os-shell \\
+                  --set metrics.image.repository=bitnamilegacy/postgres-exporter
                 """
             }
         }
@@ -397,7 +551,7 @@ pipeline {
                     steps {
                         sh """
                         kubectl create configmap bank-app-keycloak-realm \\
-                          --from-file=realm-export.json=./bank-app-helm-chart/files/realm-export.json \\
+                          --from-file=realm-export.json=./bank-app-helm-chart/files/keycloak/realm-export.json \\
                           -n prod --dry-run=client -o yaml | kubectl apply -f -
                         """
                     }
@@ -414,12 +568,16 @@ pipeline {
                 helm upgrade --install keycloak bitnami/keycloak \\
                   --version 24.8.1 \\
                   --namespace prod --create-namespace \\
+                  --set global.security.allowInsecureImages=true \\
                   --set auth.createAdminUser=true \\
                   --set auth.adminUser=admin \\
                   --set auth.adminPassword=admin \\
                   --set postgresql.enabled=true \\
                   --set postgresql.auth.username=bn_keycloak \\
                   --set postgresql.auth.password=mySuperSecretPass \\
+                  --set postgresql.image.repository=bitnamilegacy/postgresql \\
+                  --set postgresql.volumePermissions.image.repository=bitnamilegacy/os-shell \\
+                  --set postgresql.metrics.image.repository=bitnamilegacy/postgres-exporter \\
                   --set postgresql.auth.database=bitnami_keycloak \\
                   --set postgresql.primary.persistence.enabled=true \\
                   --set postgresql.primary.persistence.size=1Gi \\
@@ -432,10 +590,12 @@ pipeline {
                   --set ingress.pathType=ImplementationSpecific \\
                   --set keycloakConfigCli.enabled=true \\
                   --set keycloakConfigCli.existingConfigmap=bank-app-keycloak-realm \\
+                  --set keycloakConfigCli.image.repository=bitnamilegacy/keycloak-config-cli \\
                   --set extraEnvVars[0].name=KC_HOSTNAME \\
                   --set extraEnvVars[0].value=keycloak.prod.svc.cluster.local \\
                   --set extraEnvVars[1].name=KC_HOSTNAME_STRICT \\
-                  --set-string extraEnvVars[1].value=true
+                  --set-string extraEnvVars[1].value=true \\
+                  --set image.repository=bitnamilegacy/keycloak
                 """
             }
         }
@@ -449,6 +609,7 @@ pipeline {
                           helm upgrade --install kafka bitnami/kafka \\
                             --version 26.6.3 \\
                             --namespace prod --create-namespace \\
+                            --set global.security.allowInsecureImages=true \\
                             --set kraft.enabled=true \\
                             --set controller.replicaCount=1 \\
                             --set controller.persistence.enabled=true \\
@@ -458,6 +619,15 @@ pipeline {
                             --set broker.persistence.size=5Gi \\
                             --set listeners.client.protocol=PLAINTEXT \\
                             --set service.ports.client=9092 \\
+                            --set provisioning.enabled=true \\
+                            --set provisioning.topics[0].name=bank-logs \\
+                            --set provisioning.topics[0].partitions=1 \\
+                            --set provisioning.topics[0].replicationFactor=1 \\
+                            --set image.repository=bitnamilegacy/kafka \\
+                            --set externalAccess.autoDiscovery.image.repository=bitnamilegacy/kubectl \\
+                            --set volumePermissions.image.repository=bitnamilegacy/os-shell \\
+                            --set metrics.kafka.image.repository=bitnamilegacy/kafka-exporter \\
+                            --set metrics.jmx.image.repository=bitnamilegacy/jmx-exporter \\
                             --set-string extraConfig="default.replication.factor=2
                                 offsets.topic.replication.factor=2
                                 transaction.state.log.replication.factor=2
@@ -465,6 +635,116 @@ pipeline {
                                 num.partitions=3
                                 auto.create.topics.enable=false"
                         """
+                    }
+                }
+
+        stage('Install Zipkin to PROD') {
+                    steps {
+                        sh """
+                          helm repo add bitnami https://charts.bitnami.com/bitnami
+                          helm repo update
+
+                          helm upgrade --install zipkin bitnami/zipkin \\
+                            --version 1.3.11 \\
+                            --namespace prod --create-namespace \\
+                            --set global.security.allowInsecureImages=true \\
+                            --set replicaCount=1 \\
+                            --set storageType=mem \\
+                            --set cassandra.enabled=false \\
+                            --set service.type=ClusterIP \\
+                            --set service.port=9411 \\
+                            --set ingress.enabled=true \\
+                            --set ingress.ingressClassName=nginx \\
+                            --set ingress.hostname=zipkin.prod.local \\
+                            --set ingress.path=/ \\
+                            --set ingress.pathType=Prefix \\
+                            --set image.repository=bitnamilegacy/zipkin
+                        """
+                    }
+                }
+
+                stage('Install Monitoring Stack (Prometheus/Grafana) to PROD') {
+                    steps {
+                        sh """
+                          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+                          helm repo update
+
+                          helm upgrade --install monitoring-stack prometheus-community/kube-prometheus-stack \\
+                            --version 78.3.2 \\
+                            --namespace prod --create-namespace \\
+                            --set grafana.enabled=true \\
+                            --set grafana.adminUser=admin \\
+                            --set grafana.adminPassword=admin \\
+                            --set grafana.ingress.enabled=true \\
+                            --set grafana.ingress.ingressClassName=nginx \\
+                            --set grafana.ingress.hosts[0]=grafana.prod.local \\
+                            --set grafana.defaultDashboardsTimezone=UTC \\
+                            --set alertmanager.enabled=true \\
+                            --set prometheus.enabled=true \\
+                            --set prometheus.prometheusSpec.retention=15d \\
+                            --set prometheus-node-exporter.enabled=true
+
+                          helm dependency update ./bank-app-helm-chart
+
+                          helm template monitoring-stack ./bank-app-helm-chart \\
+                            --namespace prod \\
+                            --show-only templates/prometheus-rules-from-files-jenkins.yaml | kubectl apply -f -
+                        """
+                    }
+                }
+
+                stage('Install ELK Stack to PROD') {
+                    parallel {
+                        stage('Install Elasticsearch') {
+                            steps {
+                                sh """
+                                  pwd
+                                  ls -la
+                                  ls -la jenkins/elk
+
+                                  helm repo add elastic https://helm.elastic.co
+                                  helm repo update
+
+                                  helm upgrade --install elasticsearch elastic/elasticsearch \\
+                                    --version 8.5.1 \\
+                                    --namespace prod --create-namespace \\
+                                    -f ${WORKSPACE}/jenkins/elk/elasticsearch.values.yml
+                                """
+                            }
+                        }
+
+                        stage('Install Logstash') {
+                            steps {
+                                sh """
+                                  pwd
+                                  ls -la
+                                  ls -la jenkins/elk
+
+                                  helm repo add elastic https://helm.elastic.co
+                                  helm repo update
+
+                                  helm upgrade --install logstash elastic/logstash \\
+                                    --version 8.5.1 \\
+                                    --namespace prod --create-namespace \\
+                                    -f ${WORKSPACE}/jenkins/elk/logstash-prod.values.yml
+                                """
+                            }
+                        }
+
+                        stage('Install Kibana') {
+                            steps {
+                                sh """
+                                  helm repo add bitnami https://charts.bitnami.com/bitnami
+                                  helm repo update
+
+                                  helm upgrade --install kibana bitnami/kibana \\
+                                    --version 10.2.8 \\
+                                    --namespace prod --create-namespace \\
+                                    --set global.security.allowInsecureImages=true \\
+                                    -f ${WORKSPACE}/jenkins/elk/kibana-prod.values.yml
+                                """
+                            }
+                        }
                     }
                 }
 
@@ -483,7 +763,9 @@ pipeline {
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -498,7 +780,10 @@ pipeline {
                           --set ingress.hosts[0].host=blocker.prod.local \\
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
-                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app
+                          --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -517,7 +802,9 @@ pipeline {
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
                           --set config.blocker_service_url=http://blocker-service:8082/check \\
                           --set config.account_service_url=http://accounts-service:8081/accounts \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -532,7 +819,9 @@ pipeline {
                           --set ingress.hosts[0].host=exchange-generator.prod.local \\
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -549,7 +838,9 @@ pipeline {
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -570,7 +861,10 @@ pipeline {
                           --set config.account_service_general_url=http://accounts-service:8081 \\
                           --set config.cash_service_url=http://cash-service:8083 \\
                           --set config.transfer_service_url=http://transfer-service:8088 \\
-                          --set config.exchange_service_url=http://exchange-service:8085
+                          --set config.exchange_service_url=http://exchange-service:8085 \\
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -586,7 +880,9 @@ pipeline {
                           --set ingress.hosts[0].paths[0].path="/" \\
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
@@ -606,7 +902,9 @@ pipeline {
                           --set config.blocker_service_url=http://blocker-service:8082/check \\
                           --set config.account_service_url=http://accounts-service:8081/accounts \\
                           --set config.exchange_service_url=http://exchange-service:8085 \\
-                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092
+                          --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
+                          --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
                         """
                     }
                 }
