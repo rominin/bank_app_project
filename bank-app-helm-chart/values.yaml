@@ -54,7 +54,7 @@ keycloak:
         repository: bitnamilegacy/os-shell
     metrics:
       image:
-        repository: bitnami/postgres-exporter
+        repository: bitnamilegacy/postgres-exporter
     ##
   service:
     type: ClusterIP

@@ -5,7 +5,7 @@ metadata:
   name: {{ include "transfer-service.fullname" . }}
   labels:
 {{ include "transfer-service.labels" . | nindent 4 }}
-    release: {{ .Release.Name | quote }}
+    release: {{ .Values.monitoring.serviceMonitor.releaseLabel | default .Release.Name | quote }}
 spec:
   selector:
     matchLabels:
@@ -15,7 +15,7 @@ spec:
     matchNames:
       - {{ .Release.Namespace }}
   endpoints:
-    - port: http
-      path: /actuator/prometheus
-      interval: 30s
+    - port: {{ .Values.service.portName | default "http" }}
+      path: {{ .Values.monitoring.serviceMonitor.path | default "/actuator/prometheus" }}
+      interval: {{ .Values.monitoring.serviceMonitor.interval | default "30s" }}
 {{- end }}

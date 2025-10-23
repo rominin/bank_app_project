@@ -1,0 +1,17 @@
+{{- $rel := .Release.Name -}}
+{{- range $path, $_ := .Files.Glob "files/prometheus/rules/*.rules.yml" }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $rel }}-{{ base $path | replace ".rules.yml" "" | lower }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    release: {{ $rel }}
+    app.kubernetes.io/instance: {{ $rel }}
+    app.kubernetes.io/managed-by: Helm
+    prometheus: monitoring-stack-kube-prom-prometheus
+    role: alert-rules
+spec:
+{{ $.Files.Get $path | nindent 2 }}
+---
+{{- end }}
