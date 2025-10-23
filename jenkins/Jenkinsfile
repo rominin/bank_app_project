@@ -360,7 +360,7 @@ pipeline {
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
                           --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -378,7 +378,7 @@ pipeline {
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
                           --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -399,7 +399,7 @@ pipeline {
                           --set config.account_service_url=http://accounts-service:8081/accounts \\
                           --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -416,7 +416,7 @@ pipeline {
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -435,7 +435,7 @@ pipeline {
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.test.svc.cluster.local:8080/realms/bank-app \\
                           --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -459,7 +459,7 @@ pipeline {
                           --set config.exchange_service_url=http://exchange-service:8085 \\
                           --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -477,7 +477,7 @@ pipeline {
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
                           --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -499,7 +499,7 @@ pipeline {
                           --set config.exchange_service_url=http://exchange-service:8085 \\
                           --set config.spring_kafka_bootstrap_servers=kafka.test.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.test.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -765,7 +765,7 @@ pipeline {
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
                           --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -783,7 +783,7 @@ pipeline {
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
                           --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -804,7 +804,7 @@ pipeline {
                           --set config.account_service_url=http://accounts-service:8081/accounts \\
                           --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -821,7 +821,7 @@ pipeline {
                           --set ingress.hosts[0].paths[0].pathType="ImplementationSpecific" \\
                           --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -840,7 +840,7 @@ pipeline {
                           --set config.spring_security_oauth2_resourceserver_jwt_issuer_uri=http://keycloak.prod.svc.cluster.local:8080/realms/bank-app \\
                           --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -864,7 +864,7 @@ pipeline {
                           --set config.exchange_service_url=http://exchange-service:8085 \\
                           --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -882,7 +882,7 @@ pipeline {
                           --set config.database_url=jdbc:postgresql://common-db-postgresql:5432/commondb \\
                           --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
@@ -904,7 +904,7 @@ pipeline {
                           --set config.exchange_service_url=http://exchange-service:8085 \\
                           --set config.spring_kafka_bootstrap_servers=kafka.prod.svc.cluster.local:9092 \\
                           --set config.management_zipkin_tracing_endpoint=http://zipkin.prod.svc.cluster.local:9411/api/v2/spans \\
-                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yml
+                          -f ${WORKSPACE}/jenkins/prometheus/servicemonitor.values.yaml
                         """
                     }
                 }
