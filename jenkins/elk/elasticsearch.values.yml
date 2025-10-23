@@ -1,0 +1,19 @@
+replicas: 1
+roles:
+  - master
+  - data
+  - ingest
+esConfig:
+  elasticsearch.yml: |
+    xpack.security.enabled: false
+extraEnvs:
+  - name: xpack.security.enabled
+    value: "false"
+esJavaOpts: "-Xms1g -Xmx1g"
+protocol: http
+service:
+  type: ClusterIP
+volumeClaimTemplate:
+  resources:
+    requests:
+      storage: 10Gi
